@@ -168,7 +168,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9r
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .ptile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px 12px;min-height:112px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px}
 .ptile.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
-.ptile .pn{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere;padding-right:30px}
+.ptile .pn{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:38px}
 .ptile .pp{font-weight:600}
 .ptile .pimg{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;margin-bottom:4px}
 .pimgedit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -522,8 +522,19 @@ function render(){
   main.innerHTML = html;
   for (const [id,v] of Object.entries(keep)){ const el=document.getElementById(id); if (el && main.contains(el) && !el.dataset.fresh){ if (el.type==="checkbox") el.checked=v; else el.value=v; } }
   if (act){ const el=document.getElementById(act); if (el){ el.focus(); try{ if(sel && sel[0]!=null) el.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
+  fitNames();
   wakeCheck();
 }
+// Artikelnamen auf den Kacheln immer einzeilig: bei Bedarf Schrift verkleinern
+function fitNames(){
+  document.querySelectorAll(".ptile .pn").forEach(el=>{
+    el.style.fontSize=""; const cs=getComputedStyle(el); let px=parseFloat(cs.fontSize)||21;
+    const avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
+    const rg=document.createRange(); rg.selectNodeContents(el); const tw=()=>rg.getBoundingClientRect().width;
+    while (tw()>avail && px>13){ px-=0.5; el.style.fontSize=px+"px"; }
+  });
+}
+try{ document.fonts && document.fonts.ready.then(fitNames); }catch(e){}
 const roNote = () => canWrite() ? "" : `<div class="note">Nur Ansicht: Dein Zugang ist zum Lesen freigeschaltet. Buchen kann der Kassenwart.</div>`;
 
 // ---------- Strichliste ----------
@@ -2237,7 +2248,7 @@ document.addEventListener("click", ()=>{ if (!wakeLock) wakeCheck(); });
 // Routing
 function route(){ if (MODE!=="staff") return; const h=location.hash.slice(1); UI.view = VIEWS.includes(h)? h : "kiosk"; if (UI.view!=="kiosk") UI.sel=null; closeModal(); render(); window.scrollTo({top:0}); }
 window.addEventListener("hashchange", route);
-window.addEventListener("resize", ()=>{ try{ document.documentElement.style.setProperty("--hdr", (document.querySelector("header.top")?.offsetHeight||150)+"px"); }catch(e){} });
+window.addEventListener("resize", ()=>{ fitNames(); try{ document.documentElement.style.setProperty("--hdr", (document.querySelector("header.top")?.offsetHeight||150)+"px"); }catch(e){} });
 function sync(state){ $("#syncDot").className="dot"+(state==="on"?" on":state==="err"?" err":""); $("#syncText").textContent = state==="on"?"Live":state==="err"?"Offline":"Verbinde …"; }
 
 // ================= Speicher: verschlüsselt im privaten GitHub-Repository =================
