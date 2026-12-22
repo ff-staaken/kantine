@@ -551,8 +551,8 @@ function vKiosk(){
   if (!ms.length || !ps.length){
     return `<div class="stack"><h2>Mitglieder</h2>
       <div class="empty"><b>${!ms.length?"Noch keine Mitglieder angelegt.":"Noch keine Artikel angelegt."}</b>
-      <span>Der Kassenwart legt unter <i>Verwaltung → Stammdaten</i> zuerst Mitglieder und das Sortiment mit Preisen an. Danach bucht der Kassenwart bei der Ausgabe mit zwei Fingertipps an.</span>
-      ${S.canEdit?`<button class="btn primary" data-act="goadmin" data-tab="stamm">Zu den Stammdaten</button>`:""}</div></div>`;
+      <span>Der Kassenwart legt unter <i>Verwaltung → Mitglieder</i> und <i>Verwaltung → Sortiment</i> zuerst Mitglieder und das Sortiment mit Preisen an. Danach bucht der Kassenwart bei der Ausgabe mit zwei Fingertipps an.</span>
+      ${S.canEdit?`<button class="btn primary" data-act="goadmin" data-tab="${!ms.length?"mitglieder":"sortiment"}">${!ms.length?"Mitglieder anlegen":"Sortiment anlegen"}</button>`:""}</div></div>`;
   }
   const t = target(UI.sel);
   if (t) return vKioskProducts(t, ps);
@@ -674,7 +674,7 @@ function vLager(){
       <div class="kpi"><span class="eyebrow">MHD prüfen</span><b class="num ${mh.length?"neg":""}">${mh.length}</b><span class="hint">abgelaufen oder in 7 Tagen</span></div>
       <div class="kpi"><span class="eyebrow">Leergut-Pfand</span><b class="num">${eur(pfandVal)}</b><span class="hint">liegt im Lager, geschätzt</span></div>
       <div class="kpi"><span class="eyebrow">Warenwert (VK)</span><b class="num">${eur(tracked.reduce((s,p)=>s+Math.max(0,stock(p.id))*p.price,0))}</b></div></div>
-    ${mh.length?`<div class="panel section"><h3>Mindesthaltbarkeit</h3><ul class="list">${mh.sort((a,b)=>a.mhd.localeCompare(b.mhd)).map(p=>`<li><span class="pill ${mhdState(p)==="exp"?"bad":"warn"}">${mhdState(p)==="exp"?"Abgelaufen":"Bald"}</span><span class="grow"><b>${esc(p.name)}</b> <span class="muted">· ${mhdText(p)}</span></span>${p.track!==false?`<span class="muted num">${stock(p.id)} Stück</span>`:""}</li>`).join("")}</ul><p class="muted small" style="margin:0">Zuerst verbrauchen oder beim nächsten Termin anbieten. Das MHD wird beim Einkauf oder unter Stammdaten gepflegt.</p></div>`:""}
+    ${mh.length?`<div class="panel section"><h3>Mindesthaltbarkeit</h3><ul class="list">${mh.sort((a,b)=>a.mhd.localeCompare(b.mhd)).map(p=>`<li><span class="pill ${mhdState(p)==="exp"?"bad":"warn"}">${mhdState(p)==="exp"?"Abgelaufen":"Bald"}</span><span class="grow"><b>${esc(p.name)}</b> <span class="muted">· ${mhdText(p)}</span></span>${p.track!==false?`<span class="muted num">${stock(p.id)} Stück</span>`:""}</li>`).join("")}</ul><p class="muted small" style="margin:0">Zuerst verbrauchen oder beim nächsten Termin anbieten. Das MHD wird beim Einkauf oder unter Verwaltung → Sortiment gepflegt.</p></div>`:""}
     <div class="tbl-wrap"><table><thead><tr><th>Artikel</th><th class="r">Bestand</th><th class="r">Mindestens</th><th>MHD</th><th>Status</th></tr></thead><tbody>
       ${[...ps, ...paused].map(p=>{const st=stockState(p),s=stock(p.id),m=mhdState(p);return `<tr${p.active===false?' style="opacity:.75"':""}><td><b>${esc(p.name)}</b>${pausedTag(p)}<br><span class="muted small">${esc(p.cat||"")}</span></td><td class="r num">${st==="none"?"–":stockShow(p)}</td><td class="r num">${st==="none"?"–":(p.min||0)}</td><td class="num">${p.mhd?`<span class="${m==="exp"?"neg":m==="soon"?"":""}">${dDate(p.mhd)}</span>`:"–"}</td><td>${st==="none"?`<span class="pill neutral">Ohne Zählung</span>`:st==="out"?`<span class="pill bad">Leer</span>`:st==="low"?`<span class="pill warn">Nachkaufen</span>`:`<span class="pill ok">Ausreichend</span>`}</td></tr>`}).join("")}
     </tbody></table></div>
@@ -764,7 +764,7 @@ function vAdmin(){
     const tabs=adminTabsFor();
     if (!tabs.length) return `<div class="empty"><b>Keine Berechtigung.</b><span>Nur für Kantinenchef und Admin.</span></div>`;
     if (!tabs.some(t=>t[0]===UI.adminTab)) UI.adminTab=tabs[0][0];
-    const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, stamm:aStamm, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
+    const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
     return `<div class="stack"><div class="row between"><div><h2>Verwaltung ${help(UI.adminTab)}</h2></div></div>
       <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button data-act="atab" data-tab="${k}" aria-pressed="${UI.adminTab===k}">${l}</button>`).join("")}</div>
       ${body}</div>`;
@@ -773,8 +773,8 @@ function vAdmin(){
   if (!adminOpen()) return `<div class="stack" style="max-width:360px;margin:0 auto;text-align:center"><h2>Verwaltung gesperrt</h2><p class="muted" style="margin:0">PIN des Kassenwarts eingeben.</p>
     <div class="pindots" id="pinDots">${[0,1,2,3,4,5].map(()=>"<i></i>").join("")}</div>
     <div class="pinpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="pin" data-k="${n}">${n}</button>`).join("")}<button data-act="pin" data-k="c" aria-label="Löschen">⌫</button><button data-act="pin" data-k="0">0</button><button data-act="pin" data-k="ok" style="background:var(--red);color:var(--red-ink);border-color:var(--red)">OK</button></div></div>`;
-  const tabs=[["start","Übersicht"],["konten","Konten"],["ae","Abzugsliste"],["einsaetze","Einsatzverpflegung"],["kasse","Kassenbuch"],["stamm","Stammdaten"],["protokoll","Protokoll"],["benutzer","Benutzer"],["abschluss","Abschluss & Einstellungen"]];
-  const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, stamm:aStamm, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
+  const tabs=[["start","Übersicht"],["konten","Konten"],["ae","Abzugsliste"],["einsaetze","Einsatzverpflegung"],["kasse","Kassenbuch"],["mitglieder","Mitglieder"],["sortiment","Sortiment"],["protokoll","Protokoll"],["benutzer","Benutzer"],["abschluss","Abschluss & Einstellungen"]];
+  const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
   return `<div class="stack">
     <div class="row between"><div><h2>Verwaltung ${help(UI.adminTab)}</h2></div>${S.settings.pinHash?`<button class="btn" data-act="lock">Sperren</button>`:""}</div>
     ${!S.settings.pinHash?`<div class="note">Noch keine PIN gesetzt: Am Kantinen-Tablet kann jeder die Verwaltung öffnen. Unter „Abschluss &amp; Einstellungen“ eine PIN festlegen.</div>`:""}
@@ -906,14 +906,16 @@ function aKasse(){
     </tbody></table></div>`:`<div class="empty"><b>Keine Kassenbuchungen in ${Y}.</b><span>Bareinzahlungen, Einkäufe mit Betrag und Barverkäufe landen automatisch hier.</span></div>`}
     <p class="muted small" style="margin:0">${S.settings.cashStart!=null?`Anfangsbestand ${eur(S.settings.cashStart||0)}${S.settings.cashStartDate?` am ${dDate(S.settings.cashStartDate)}`:""}. `:""}Kassenbucheinträge bleiben beim Abschluss erhalten.</p>`;
 }
-function aStamm(){
+function aMitglieder(){
   const ms = list("members").sort((a,b)=>((a.active===false)-(b.active===false))||byName(a,b));
-  const ps = list("products").sort((a,b)=>((a.active===false)-(b.active===false))||(CATS.indexOf(a.cat)-CATS.indexOf(b.cat))||byName(a,b));
   return `<section class="section"><div class="row between"><h3>Mitglieder</h3><div class="row">${ms.length?`<button class="btn" data-act="qrall">QR-Zettel für alle drucken</button>`:""}<button class="btn primary" data-act="mnew">Mitglieder hinzufügen</button></div></div>
       <p class="muted small" style="margin:0">Mit seinem QR-Code sieht jeder Kamerad am Handy sein eigenes Konto.</p>
       ${ms.length?`<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Status</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${m.active===false?`<span class="pill neutral">Ausgeblendet</span>`:`<span class="pill ok">Aktiv</span>`}</td><td class="r"><button class="btn small" data-act="qr" data-id="${m.id}">${S.codes[m.id]?"QR-Code":"QR-Code erzeugen"}</button> <button class="btn small" data-act="medit" data-id="${m.id}">Bearbeiten</button></td></tr>`).join("")}</tbody></table></div>`
-      :`<div class="empty"><b>Noch keine Mitglieder.</b><span>Ein Name pro Zeile.</span></div>`}</section>
-    <section class="section"><div class="row between"><h3>Sortiment &amp; Preise</h3><div class="row">${!ps.length?`<button class="btn" data-act="sample">Beispiel-Sortiment anlegen</button>`:""}<button class="btn primary" data-act="pnew">Artikel anlegen</button></div></div>
+      :`<div class="empty"><b>Noch keine Mitglieder.</b><span>Ein Name pro Zeile.</span></div>`}</section>`;
+}
+function aSortiment(){
+  const ps = list("products").sort((a,b)=>((a.active===false)-(b.active===false))||(CATS.indexOf(a.cat)-CATS.indexOf(b.cat))||byName(a,b));
+  return `<section class="section"><div class="row between"><h3>Sortiment &amp; Preise</h3><div class="row">${!ps.length?`<button class="btn" data-act="sample">Beispiel-Sortiment anlegen</button>`:""}<button class="btn primary" data-act="pnew">Artikel anlegen</button></div></div>
       ${ps.length?`<div class="tbl-wrap"><table><thead><tr><th>Artikel</th><th class="r">Preis</th><th class="r">Füllmenge</th><th class="r">Pfand</th><th class="r">Bestand</th><th>Status</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="muted small">${esc(p.cat||"")}</span></td><td class="r num">${eur(p.price)}</td><td class="r num">${p.ml?`${nf.format(p.ml)} ml`:p.cat==="Getränke"?`<span class="pill warn" title="Für die Liter im Jahresrückblick">fehlt</span>`:"–"}</td><td class="r num">${p.pfand?`${centsIn(p.pfand)} €${p.crate>1?` · ${p.crate}er`:""}`:"–"}</td><td class="r num">${p.track===false?"–":stockShow(p)}</td><td>${p.active===false?`<span class="pill neutral">Pausiert</span>`:`<span class="pill ok">Im Verkauf</span>`}</td><td class="r" style="white-space:nowrap"><button class="btn small" data-act="saison" data-id="${p.id}">${p.active===false?"Wieder anbieten":"Saison beendet"}</button> <button class="btn small" data-act="pedit" data-id="${p.id}">Bearbeiten</button></td></tr>`).join("")}</tbody></table></div>`
       :`<div class="empty"><b>Noch kein Sortiment.</b><span>Einzeln anlegen oder mit dem Beispiel-Sortiment starten.</span></div>`}</section>`;
 }
@@ -996,12 +998,12 @@ function opForm(id){
     <label class="f">Datum<input type="date" id="oDate" value="${esc(o.date)}"></label></div>
     <label class="f">Stichwort<input type="text" id="oTitle" value="${esc(o.title)}" maxlength="80" placeholder="z. B. B3 Scheunenbrand Hauptstraße, Atemschutzübung"></label>
     <label class="f">Kosten auf Konto<select id="oAcct">${(()=>{ const ks=kasseMembers(); const cur=opAcct(o); const opts=ks.map(m=>`<option value="${m.id}" ${m.id===cur||(!cur&&!id&&m===ks[0])?"selected":""}>${esc(m.name)}</option>`).join(""); return opts || `<option value="">Bitte zuerst ein Kassenkonto anlegen</option>`; })()}</select>
-      <span class="hint">${kasseMembers().length?"Es werden alle Mitglieder angeboten, deren Name „Kasse“ enthält.":"Lege unter Stammdaten ein Mitglied an, dessen Name „Kasse“ enthält, z. B. „FF Kasse“."}</span></label>
+      <span class="hint">${kasseMembers().length?"Es werden alle Mitglieder angeboten, deren Name „Kasse“ enthält.":"Lege unter Verwaltung → Mitglieder ein Mitglied an, dessen Name „Kasse“ enthält, z. B. „FF Kasse“."}</span></label>
     <div class="actions">${id&&!Object.values(S.bookings).some(b=>b.o===id)&&!o.carry?`<button class="btn danger" id="oDel" style="margin-right:auto">Löschen</button>`:id&&can("money")?`<button class="btn danger" id="oDelAll" style="margin-right:auto">Samt Buchungen löschen</button>`:""}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="oSave">${id?"Speichern":"Starten"}</button></div>`, r=>{
     r.querySelector("#oSave").onclick = async ()=>{
       const data={kind:r.querySelector("#oKind").value, date:r.querySelector("#oDate").value||today(), title:r.querySelector("#oTitle").value.trim().slice(0,80), acct:r.querySelector("#oAcct").value||""};
       if (!data.title){ toast("Bitte ein Stichwort eingeben."); return; }
-      if (!data.acct){ toast("Bitte FF Kasse oder JF Kasse wählen. Fehlt das Konto, unter Stammdaten ein Mitglied mit „Kasse“ im Namen anlegen."); return; }
+      if (!data.acct){ toast("Bitte FF Kasse oder JF Kasse wählen. Fehlt das Konto, unter Verwaltung → Mitglieder ein Mitglied mit „Kasse“ im Namen anlegen."); return; }
       if (id){ if (await w(db=>db.doc("ops/"+id).update(data),"Gespeichert")) closeModal(); return; }
       const ref=S.db.collection("ops").doc();
       if (await w(()=>ref.set({...data,open:true,ts:Date.now(),by:who()}), `${data.kind} „${data.title}“ gestartet`)){ closeModal(); if (UI.view==="kiosk"){ UI.sel="o:"+ref.id; } render(); }
@@ -1728,7 +1730,7 @@ const can = perm => rank() >= (NEED[perm]||9);
 const userHash = (id, pw) => sha(`user:${id}:${pw}`);
 const activeAdmins = () => Object.entries(S.users||{}).filter(([id,u])=>u.active!==false && u.role==="admin").map(([id])=>id);
 function adminTabsFor(){
-  const all=[["start","Übersicht","admin"],["konten","Konten","money"],["ae","Abzugsliste","money"],["einsaetze","Einsatzverpflegung","ops"],["kasse","Kassenbuch","money"],["stamm","Stammdaten","master"],["protokoll","Protokoll","log"],["benutzer","Benutzer","system"],["abschluss","Abschluss & Einstellungen","close"]];
+  const all=[["start","Übersicht","admin"],["konten","Konten","money"],["ae","Abzugsliste","money"],["einsaetze","Einsatzverpflegung","ops"],["kasse","Kassenbuch","money"],["mitglieder","Mitglieder","master"],["sortiment","Sortiment","master"],["protokoll","Protokoll","log"],["benutzer","Benutzer","system"],["abschluss","Abschluss & Einstellungen","close"]];
   return all.filter(t=>can(t[2]));
 }
 function loginView(){
@@ -1928,7 +1930,8 @@ const HELP = {
   ae: ["Abzugsliste", "Zum Auszahlungstermin der Aufwandsentschädigung: Liste erstellen, der Kassiererin geben, nach der Auszahlung buchen. Danach stehen die Konten auf null."],
   einsaetze: ["Einsatzverpflegung", "Alle Einsätze und Übungen mit dem, was dort verbraucht wurde, und auf welchem Kassenkonto es gebucht ist."],
   kasse: ["Kassenbuch", "Bargeld der Kantine: Einnahmen und Ausgaben mit Beleg. Barverkäufe, Bareinzahlungen und Einkäufe mit Betrag kommen automatisch. „Kassensturz“ vergleicht das gezählte Geld mit dem Kassenbuch."],
-  stamm: ["Stammdaten", "Mitglieder und Sortiment mit Preisen, Pfand und Mindestbestand. „Saison beendet“ nimmt einen Artikel vorübergehend aus dem Verkauf."],
+  mitglieder: ["Mitglieder", "Mitglieder anlegen, bearbeiten und QR-Codes für die eigene Kontoansicht erzeugen oder drucken."],
+  sortiment: ["Sortiment", "Artikel mit Preis, Pfand, Mindestbestand und Bild. „Saison beendet“ nimmt einen Artikel vorübergehend aus dem Verkauf."],
   protokoll: ["Protokoll", "„Buchungen“ zeigt, wer wann was für wen gebucht hat. Die übrigen Filter zeigen Änderungen an Preisen, Mitgliedern, Zahlungen, Kasse und Einstellungen."],
   benutzer: ["Benutzer", "Wer die App bedienen darf und mit welcher Rolle. Jeder meldet sich mit Namen und eigenem Passwort an."],
   abschluss: ["Abschluss & Einstellungen", "Abschluss fasst die Einzelbuchungen zusammen (einmal im Quartal). Dazu Jahresabschluss als PDF, Datensicherung und – für Admins – Einstellungen und Geräte."]
@@ -1961,7 +1964,7 @@ function todoItems(){
   }
   const need=shoppingNeed(); if (need.length) add("info", `${need.length} ${need.length===1?"Artikel":"Artikel"} nachkaufen: ${need.slice(0,4).map(x=>x.p.name).join(", ")}${need.length>4?" …":""}`, `<a class="btn small" href="#lager">Zum Lager</a>`);
   const neg=productsActive().filter(p=>p.track!==false && stock(p.id)<0); if (neg.length) add("warn", `Bestand prüfen: ${neg.map(p=>p.name).join(", ")}.`, b("inventur","Inventur"));
-  if (can("master")){ const noMl=list("products").filter(p=>p.cat==="Getränke" && !p.ml); if (noMl.length) add("info", `Füllmenge fehlt bei ${noMl.map(p=>p.name).join(", ")} (für die Liter im Jahresrückblick).`, b("atab","Zu den Stammdaten",'data-tab="stamm"')); }
+  if (can("master")){ const noMl=list("products").filter(p=>p.cat==="Getränke" && !p.ml); if (noMl.length) add("info", `Füllmenge fehlt bei ${noMl.map(p=>p.name).join(", ")} (für die Liter im Jahresrückblick).`, b("atab","Zum Sortiment",'data-tab="sortiment"')); }
   const mh=productsActive().filter(p=>mhdState(p)==="exp"||mhdState(p)==="soon"); if (mh.length) add("warn", `MHD prüfen: ${mh.map(p=>p.name).join(", ")}.`, `<a class="btn small" href="#lager">Zum Lager</a>`);
   if (can("system")){ const exp=tokenExpiry(); if (exp && daysUntil(exp)<=30) add("bad", `GitHub-Zugangsschlüssel läuft ${daysUntil(exp)<0?"ist abgelaufen":`in ${daysUntil(exp)} Tagen ab`}.`, b("atab","Einstellungen",'data-tab="abschluss"')); }
   if (PENDING.length && (syncErr || Date.now()-Math.min(...PENDING.map(o=>o.ts||Date.now()))>STALE_MS)) add("bad", `${PENDING.length} ${PENDING.length===1?"Änderung ist":"Änderungen sind"} noch nicht abgeglichen${syncErr?` (${syncErr})`:""} – auf den anderen Geräten fehlen sie.`, b("syncnow","Jetzt abgleichen"));

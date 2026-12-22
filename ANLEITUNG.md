@@ -76,7 +76,7 @@ Falls die Organisation fragt: Unter **Organisation → Settings → Personal acc
 
 Danach in der App:
 - **Verwaltung → Abschluss & Einstellungen:** Name der Wehr, **Team-PIN** für Kantinenteam und HBM.
-- **Verwaltung → Stammdaten:** Mitglieder (ein Name pro Zeile) und Sortiment.
+- **Verwaltung → Mitglieder:** Mitglieder anlegen (ein Name pro Zeile), QR-Codes. **Verwaltung → Sortiment:** Artikel mit Preisen.
 - **„QR-Zettel für alle drucken“** → ausschneiden → verteilen.
 - **Kassenbuch:** Anfangsbestand eintragen.
 
@@ -107,8 +107,8 @@ Ist eine Team-PIN gesetzt, sperrt sich die App nach 10 Minuten ohne Bedienung; e
 - **Kassensturz:** Verwaltung → Kassenbuch → **Kassensturz**. Scheine und Münzen zählen (oder Gesamtbetrag eingeben), die App vergleicht mit dem Kassenbuch. Eine Differenz kann direkt als Korrektur („Kassendifferenz“) gebucht werden. Alle Kassenstürze stehen im Protokoll und im Jahresabschluss.
 - **Ausbuchen:** Lager → **Ausbuchen**. Für Ware, die ohne Berechnung rausgeht (z. B. Herausgabe, Bruch, abgelaufen): Grund wählen, Mengen eintragen. Der Bestand sinkt, niemand wird belastet, im Protokoll steht wer, wann und warum. Inventur, Einkauf und Ausbuchen zeigen auch pausierte Artikel.
 - **Inventur:** zeigt beim Eintragen sofort die Abweichung zum erwarteten Bestand (Stück und Wert). Abweichungen stehen im Protokoll und im Jahresabschluss.
-- **Artikelbilder:** Verwaltung → Stammdaten → Artikel **Bearbeiten** → **Bild hinzufügen**. Das Foto wird quadratisch zugeschnitten, verkleinert und verschlüsselt gespeichert und erscheint auf der Kachel im Reiter Mitglieder. Jedes Gerät lädt es einmal und hat es danach auch offline.
-- **Saisonartikel:** Verwaltung → Stammdaten → **Saison beendet**. Der Artikel verschwindet aus dem Reiter Mitglieder und aus dem Lager, bleibt aber in Statistik und Abrechnung. Mit **Wieder anbieten** ist er zurück.
+- **Artikelbilder:** Verwaltung → Sortiment → Artikel **Bearbeiten** → **Bild hinzufügen**. Das Foto wird quadratisch zugeschnitten, verkleinert und verschlüsselt gespeichert und erscheint auf der Kachel im Reiter Mitglieder. Jedes Gerät lädt es einmal und hat es danach auch offline.
+- **Saisonartikel:** Verwaltung → Sortiment → **Saison beendet**. Der Artikel verschwindet aus dem Reiter Mitglieder und aus dem Lager, bleibt aber in Statistik und Abrechnung. Mit **Wieder anbieten** ist er zurück.
 - **Quartals-Erinnerung:** In den letzten 7 Tagen eines Quartals erinnert die Verwaltung an Abzugsliste und Sicherung.
 - **Protokoll:** Verwaltung → Protokoll zeigt, wer wann an welchem Gerät Preise, Mitglieder, Zahlungen, Kassenbuch oder Einstellungen geändert und was storniert hat. Exportierbar als CSV.
 - **Ohne Internet:** Einmal mit Internet geöffnet, startet die App danach auch offline. Buchungen werden nachgeschickt, sobald wieder Verbindung besteht.
