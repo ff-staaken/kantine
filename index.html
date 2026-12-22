@@ -2183,8 +2183,8 @@ function memberRecipePropose(){
     intro:`<p class="muted" style="margin:0">Dein Vorschlag geht als Link an das Kantinenteam. Dort wird er mit deinem Namen übernommen.</p>`,
     onSave: async d=>{
       const link=rzBase()+"#rz="+(await rzEncode(d)); const text=`Rezeptvorschlag für die Kantine: ${d.name} (für ${d.persons} ${d.persons===1?"Person":"Personen"}) von ${d.from}`;
-      modal(`<h3>Vorschlag senden</h3><p style="margin:0">Schick den Link an jemanden aus dem Kantinenteam. Am Tablet oder PC der Kantine geöffnet, wird „${esc(d.name)}“ mit deinem Namen übernommen.</p>
-        <div class="row">${navigator.share?`<button class="btn primary" id="rzShare">Teilen …</button>`:""}<a class="btn" href="https://wa.me/?text=${encodeURIComponent(text+"\n"+link)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Rezeptvorschlag: "+d.name)}&body=${encodeURIComponent(text+"\n\n"+link)}">E-Mail</a><button class="btn" id="rzCopy">Link kopieren</button></div>
+      modal(`<h3>Vorschlag senden</h3><p style="margin:0">Schick den Link per E-Mail an die Kantine oder an jemanden aus dem Kantinenteam. Am Tablet oder PC der Kantine geöffnet, wird „${esc(d.name)}“ mit deinem Namen übernommen.</p>
+        <div class="row">${navigator.share?`<button class="btn primary" id="rzShare">Teilen …</button>`:""}<a class="btn" href="https://wa.me/?text=${encodeURIComponent(text+"\n"+link)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:kantine.ffstaaken@gmail.com?subject=${encodeURIComponent("Rezeptvorschlag: "+d.name)}&body=${encodeURIComponent(text+"\n\n"+link)}">E-Mail an die Kantine</a><button class="btn" id="rzCopy">Link kopieren</button></div>
         <div class="actions"><button class="btn" data-close>Fertig</button></div>`, root=>{
         const sh=root.querySelector("#rzShare"); if (sh) sh.onclick=()=>navigator.share({title:"Rezeptvorschlag", text, url:link}).catch(()=>{});
         root.querySelector("#rzCopy").onclick=()=>copyText(link,"Link zum Rezeptvorschlag");
