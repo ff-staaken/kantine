@@ -169,6 +169,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9r
 .ptile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px 12px;min-height:112px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px}
 .ptile.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 .ptile .pn{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:38px}
+.ptile .pn.two{white-space:normal;overflow-wrap:normal;text-overflow:clip}
 .ptile .pp{font-weight:600}
 .ptile .pimg{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;margin-bottom:4px}
 .pimgedit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -531,7 +532,11 @@ function fitNames(){
     el.style.fontSize=""; const cs=getComputedStyle(el); let px=parseFloat(cs.fontSize)||21;
     const avail=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
     const rg=document.createRange(); rg.selectNodeContents(el); const tw=()=>rg.getBoundingClientRect().width;
-    while (tw()>avail && px>13){ px-=0.5; el.style.fontSize=px+"px"; }
+    if (el.classList.contains("two")){
+      // höchstens zwei Zeilen, Umbruch nur zwischen Wörtern
+      const lines=()=>{ const t=new Set(); let wide=0; for (const r of rg.getClientRects()){ t.add(Math.round(r.top)); wide=Math.max(wide,r.width); } return [t.size, wide]; };
+      let [n,wd]=lines(); while ((n>2 || wd>avail) && px>13){ px-=0.5; el.style.fontSize=px+"px"; [n,wd]=lines(); }
+    } else while (tw()>avail && px>13){ px-=0.5; el.style.fontSize=px+"px"; }
   });
 }
 try{ document.fonts && document.fonts.ready.then(fitNames); }catch(e){}
@@ -597,7 +602,7 @@ function vKioskProducts(t, ps){
       const stTxt = mh==="exp"?mhdText(p) : st==="none"?(mh==="soon"?mhdText(p):"") : st==="out"?"Laut Bestand leer" : st==="low"?`Nur noch ${s}` : (mh==="soon"?mhdText(p):`${s} da`);
       const cls = mh==="exp"?"exp":st==="out"?"out":(st==="low"||mh==="soon")?"low":"";
       return `<div class="ptile ${q?"sel":""}" role="button" tabindex="0" data-act="add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">
-        ${imgTag(p.img,"pimg")}<span class="pn">${esc(p.name)}</span><span class="pp num">${eur(p.price)}</span><span class="ps ${cls}">${stTxt}</span>
+        ${imgTag(p.img,"pimg")}<span class="pn${p.wrap2?" two":""}">${esc(p.name)}</span><span class="pp num">${eur(p.price)}</span><span class="ps ${cls}">${stTxt}</span>
         ${q?`<span class="badge num">${q}</span><button class="minus" data-act="sub" data-id="${p.id}" aria-label="Eins weniger ${esc(p.name)}">−</button>`:""}</div>`;
     }).join("")}</div></div>`).join("")}
     <div class="cartbar"><div><div class="eyebrow">${items?(t.t==="x"?`${items} Artikel je Person`:`${items} Artikel`):"Noch nichts gewählt"}</div><div class="sum num">${t.t==="x"&&items?`${eur(total)} <span class="muted" style="font-size:1rem">· zusammen ${eur(total*t.ids.length)}</span>`:eur(total)}</div></div>
@@ -1064,6 +1069,7 @@ function productForm(id){
     <div class="grid2"><label class="f">Preis in €<input type="text" id="pPrice" inputmode="decimal" value="${p.price?centsIn(p.price):""}" placeholder="1,50"></label>
     <label class="f">Kategorie<select id="pCat">${CATS.map(c=>`<option ${c===p.cat?"selected":""}>${c}</option>`).join("")}</select></label>
     <label class="f">Füllmenge in ml<input type="number" id="pMl" min="0" step="10" value="${p.ml||""}" placeholder="500"><span class="hint">Für die Liter im Jahresrückblick.</span></label></div>
+    <label class="row" style="font-weight:600"><input type="checkbox" id="pWrap2" ${p.wrap2?"checked":""}> Name darf zweizeilig sein <span class="muted small" style="font-weight:400">(sonst wird ein langer Name auf der Kachel kleiner, damit er in eine Zeile passt)</span></label>
     <label class="row" style="font-weight:600"><input type="checkbox" id="pTrack" ${p.track!==false?"checked":""}> Bestand zählen</label>
     <div class="grid2">${id?"":`<label class="f">Aktueller Bestand (Stück)<input type="number" id="pStock" min="0" step="1" value="0"></label>`}
     <label class="f">Mindestbestand<input type="number" id="pMin" min="0" step="1" value="${p.min||0}"><span class="hint">Darunter auf die Einkaufsliste.</span></label>
@@ -1092,7 +1098,7 @@ function productForm(id){
       const pf=v("#pPfand").trim()?parseEur(v("#pPfand")):0, cp=v("#pCrateP").trim()?parseEur(v("#pCrateP")):0;
       if (!(pf>=0)||!(cp>=0)){ toast("Pfand bitte als Betrag eingeben, z. B. 0,08."); return; }
       const data={name, price, cat:v("#pCat"), min:Math.max(0,parseInt(v("#pMin"))||0), track:r.querySelector("#pTrack").checked,
-        ml:Math.max(0,parseInt(v("#pMl"))||0), pfand:pf, crate:Math.max(0,parseInt(v("#pCrate"))||0), crateP:cp, mhd:v("#pMhd")||""};
+        ml:Math.max(0,parseInt(v("#pMl"))||0), pfand:pf, crate:Math.max(0,parseInt(v("#pCrate"))||0), crateP:cp, mhd:v("#pMhd")||"", wrap2:r.querySelector("#pWrap2").checked};
       const oldImg=id?S.products[id].img||"":"";
       if (imgBlob){ const b=r.querySelector("#pSave"); b.disabled=true; b.textContent="Lade Bild hoch …";
         try{ if (!S.assets) throw 0; data.img=(await S.assets.upload(imgBlob,"bilder")).id; IMG[data.img]=await blobToDataUrl(imgBlob); ls.set("kantine.img:"+data.img, IMG[data.img]); }
@@ -1405,7 +1411,7 @@ function describeOp(op, before){
     case "products":
       if (op.t==="del") return `Artikel gelöscht: ${before?before.name:op.id}`;
       if (op.t==="set" && !before) return `Artikel angelegt: ${d.name} (${eur(d.price)})`;
-      return diffText(`Artikel ${before?before.name:""}`, before, d, {name:"Name", price:"Preis", cat:"Kategorie", active:"im Verkauf", min:"Mindestbestand", base:"Bestand", mhd:"MHD", pfand:"Pfand", track:"Bestand zählen", img:"Bild"});
+      return diffText(`Artikel ${before?before.name:""}`, before, d, {name:"Name", price:"Preis", cat:"Kategorie", active:"im Verkauf", min:"Mindestbestand", base:"Bestand", mhd:"MHD", pfand:"Pfand", track:"Bestand zählen", img:"Bild", wrap2:"Name zweizeilig"});
     case "payments":
       return op.t==="set" ? `Zahlung ${eurS(d.amount)} für ${mName(d.m)} (${d.note||"ohne Art"})` : null;
     case "cash":
