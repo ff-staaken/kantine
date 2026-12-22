@@ -2,7 +2,8 @@
 
 Kantinen-App für die Freiwillige Feuerwehr: Anschreiben über die Mitgliederliste, Abzugsliste für die Verrechnung mit der
 Aufwandsentschädigung, Einsatzverpflegung über FF- oder JF-Kasse, Runden, Lager mit Pfand, MHD, Inventur und Ausbuchen,
-Kassenbuch mit Belegen und Kassensturz, Termine, Statistik, Änderungsprotokoll und Jahresabschluss als PDF.
+Kassenbuch mit Belegen und Kassensturz, Termine, Rezepte mit Umrechnung auf beliebige Personenzahl, Statistik,
+Änderungsprotokoll und Jahresabschluss als PDF.
 Bedient wird mit eigenen Benutzern und Rollen (Admin, Kantinenchef, HBM, Kantinenteam). Kameraden sehen ihr
 eigenes Konto über einen persönlichen QR-Code, ohne Anmeldung.
 
