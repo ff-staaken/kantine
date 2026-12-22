@@ -725,7 +725,6 @@ function vStats(){
   const yEv=list("events").filter(e=>+e.date.slice(0,4)===Y);
   const yPers=list("signups").filter(s=>yEv.some(e=>e.id===s.e)).reduce((s,x)=>s+(x.count||1),0);
   const yRounds=list("rounds").filter(r=>new Date(r.ts||0).getFullYear()===Y).length;
-  const coffee = yArr.filter(x=>x.cat==="Heißgetränke").reduce((s,x)=>s+x.q,0);
   return `<div class="stack">
     <div><h2>Verbrauch pro Monat ${help("statistik")}</h2></div>
     ${!hasData?`<div class="empty"><b>Noch keine Buchungen.</b></div>`:`
@@ -745,7 +744,6 @@ function vStats(){
       <label class="f" style="width:140px">Jahr<select id="yearSel">${[...years].sort((a,b)=>b-a).map(y=>`<option ${y===Y?"selected":""}>${y}</option>`).join("")}</select></label></div>
     <div class="review">
       <div class="fact"><b class="num">${nf.format(yL)} l</b><span>Getränke getrunken</span></div>
-      <div class="fact"><b class="num">${nf.format(coffee)}</b><span>Tassen Kaffee &amp; Tee</span></div>
       <div class="fact"><b class="num">${nf.format(catQ("Essen"))}</b><span>Portionen Essen</span></div>
       <div class="fact"><b class="num">${yOps.filter(o=>o.kind==="Einsatz").length} / ${yOps.filter(o=>o.kind!=="Einsatz").length}</b><span>Einsätze / Übungen &amp; Dienste verpflegt</span></div>
       <div class="fact"><b class="num">${yRounds}</b><span>Runden ausgegeben</span></div>
