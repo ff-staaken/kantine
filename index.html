@@ -917,6 +917,9 @@ function aClose(){
       <form class="panel grid2" id="setForm"><label class="f">Name der Wehr<input type="text" id="setUnit" value="${esc(S.settings.unit||"")}" placeholder="z. B. FF Musterdorf"></label>
       ${usersOn()?"":`<label class="f">Admin-PIN<input type="password" id="setPin" inputmode="numeric" maxlength="6" placeholder="${S.settings.pinHash?"Gesetzt – neue eingeben zum Ändern":"4 bis 6 Ziffern"}"><span class="hint">Sperrt die Verwaltung am gemeinsamen Tablet.</span></label>`}
       <div class="row" style="align-self:end"><button class="btn primary" type="submit">Speichern</button>${S.settings.pinHash&&!usersOn()?`<button class="btn" type="button" data-act="pinrm">Admin-PIN entfernen</button>`:""}</div></form></section>
+    ${can("system")?`<section class="section"><h3>Testphase beenden</h3>
+      <div class="panel stack"><p style="margin:0">Für den Start in den Echtbetrieb: Löscht alle Buchungen, Zahlungen, Kassenbuch, Einsätze, Termine und das Protokoll und setzt alle Kontostände auf null. Mitglieder, Artikel, Preise, Benutzer und QR-Codes bleiben.</p>
+      <div class="row"><button class="btn danger" data-act="resettest">Testphase beenden …</button></div></div></section>`:""}
     <section class="section"><h3>Geräte &amp; Sicherheit</h3>
       <div class="panel stack"><div class="row between"><span>Dieses Gerät: <b>${esc(S.email||"")}</b></span><span class="muted small">${esc(syncLabel())}</span></div>
       <form class="row" id="tokForm"><label class="f" style="width:200px">Zugangsschlüssel gültig bis<input type="date" id="tokExp" value="${esc(tokenExpiry())}"></label><button class="btn" type="submit" style="align-self:flex-end">Speichern</button><span class="hint" style="align-self:flex-end">Steht bei GitHub beim Schlüssel. 30 Tage vorher erscheint ein Hinweis.</span></form>
@@ -1966,6 +1969,43 @@ function dailyRate(pid){
 
 
 // ---------- Ausbuchen (Bestand ohne Berechnung verringern) ----------
+
+// ---------- Testphase beenden ----------
+const RESET_COLS = ["bookings","payments","cash","ops","rounds","events","signups","shopping","stats","settlements","splits","counts","outs","invs","log"];
+function resetTestForm(){
+  const n=c=>Object.keys(S[c]||{}).length;
+  const L=[["Buchungen",n("bookings")],["Einzahlungen und Abzüge",n("payments")],["Kassenbuch-Einträge",n("cash")],["Einsätze und Runden",n("ops")+n("rounds")],["Termine und Anmeldungen",n("events")+n("signups")],["Abzugslisten",n("settlements")],["Kassenstürze, Inventuren, Ausbuchungen",n("counts")+n("invs")+n("outs")],["Einkaufsliste",n("shopping")],["Protokoll-Einträge",n("log")]];
+  const carry=list("members").filter(m=>m.carry).length;
+  modal(`<h3>Testphase beenden</h3>
+    <p style="margin:0">Danach startet die Kantine sauber, zum Beispiel am 1.1. <b>Das lässt sich nicht rückgängig machen</b> – außer über eine vorher heruntergeladene Sicherung.</p>
+    <div class="panel" style="padding:10px 14px"><b>Wird gelöscht</b><ul style="margin:6px 0 0;padding-left:20px">${L.filter(x=>x[1]).map(x=>`<li>${x[0]}: ${x[1]}</li>`).join("")||"<li>nichts</li>"}${carry?`<li>Überträge auf ${carry} ${carry===1?"Konto":"Konten"} (Kontostände auf null)</li>`:""}<li>Statistik und Anfangsbestand der Kasse</li></ul>
+      <p style="margin:8px 0 0"><b>Bleibt</b>: Mitglieder, Artikel mit Preisen, Benutzer, QR-Codes, Name der Wehr.</p></div>
+    <label class="row" style="font-weight:600"><input type="checkbox" id="rtStock" checked> Lagerbestände und Leergut auf 0 setzen (danach Inventur machen)</label>
+    <div class="row"><button class="btn small" type="button" data-act="backup">Vorher Sicherung herunterladen</button></div>
+    <label class="f"><span>Zur Bestätigung <b>LÖSCHEN</b> eintippen</span><input type="text" id="rtWord" autocomplete="off"></label>
+    <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn danger" id="rtGo" disabled>Testphase beenden</button></div>`, r=>{
+    const go=r.querySelector("#rtGo"); r.querySelector("#rtWord").oninput=e=>{ go.disabled = e.target.value.trim().toUpperCase()!=="LÖSCHEN"; };
+    go.onclick=async()=>{
+      go.disabled=true; go.textContent="Lösche …";
+      const stockToo=r.querySelector("#rtStock").checked, now=Date.now();
+      const receipts=list("cash").map(c=>c.receipt).filter(Boolean);
+      const counts=L.reduce((a,x)=>a+x[1],0);
+      LOG_MUTE++;
+      let ok=false; try{ ok=await w(async db=>{
+        for (const c of RESET_COLS) for (const id of Object.keys(S[c]||{})) await db.doc(c+"/"+id).delete();
+        for (const m of list("members")) if (m.carry || m.closedAt) await db.doc("members/"+m.id).update({carry:0, closedAt:0});
+        if (stockToo) for (const p of list("products")) await db.doc("products/"+p.id).update({base:0, baseAt:now, emptyBase:0, emptyAt:now});
+        const st={...S.settings}; delete st.cashStart; delete st.cashStartDate; await db.doc("settings/app").set(st);
+      }); } finally { LOG_MUTE--; }
+      if (!ok){ go.disabled=false; go.textContent="Testphase beenden"; return; }
+      UI.carts={}; saveCarts(); UI.sel=null; UI.prep={};
+      addLog(`Testphase beendet: ${counts} Einträge gelöscht, Kontostände auf null${stockToo?", Bestände auf 0":""}`, "system");
+      closeModal(); render(); toast("Testphase beendet. Die Kantine ist bereit.");
+      for (const path of receipts) S.assets && S.assets.delete(path).catch(()=>{});
+    };
+  });
+}
+
 const OUT_REASONS=["Herausgabe ohne Berechnung","Bruch / beschädigt","Abgelaufen","Eigenverbrauch Kantine","Sonstiges"];
 function outForm(){
   const ps=trackedAll();
@@ -2106,6 +2146,7 @@ document.addEventListener("click", async ev => {
         ...list("payments").map(p=>[new Date(p.ts).toLocaleString("de-DE"),mName(p.m),"Einzahlung",p.note||"",centsIn(p.amount),"",""])];
       saveFile(`Kantine-Buchungen-${today()}.csv`, csv(["Zeitpunkt","Name","Art","Text","Betrag EUR","Gebucht von","Gerät"], rows)); break; }
     case "close": closePrep(); break;
+    case "resettest": if (can("system")) resetTestForm(); break;
     case "lock": UI.unlocked=false; render(); break;
     case "pinrm": confirmBox("PIN entfernen","Dann kann am gemeinsamen Tablet jeder die Verwaltung öffnen.","PIN entfernen",()=>w(db=>db.doc("settings/app").set({...S.settings,pinHash:""}),"PIN entfernt"),true); break;
     case "pin": {

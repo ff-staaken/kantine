@@ -111,6 +111,7 @@ Ist eine Team-PIN gesetzt, sperrt sich die App nach 10 Minuten ohne Bedienung; e
 - **Quartals-Erinnerung:** In den letzten 7 Tagen eines Quartals erinnert die Verwaltung an Abzugsliste und Sicherung.
 - **Protokoll:** Verwaltung → Protokoll zeigt, wer wann an welchem Gerät Preise, Mitglieder, Zahlungen, Kassenbuch oder Einstellungen geändert und was storniert hat. Exportierbar als CSV.
 - **Ohne Internet:** Einmal mit Internet geöffnet, startet die App danach auch offline. Buchungen werden nachgeschickt, sobald wieder Verbindung besteht.
+- **Testphase beenden (einmalig vor dem Start):** Nur Admins: Abschluss & Einstellungen → **Testphase beenden**. Löscht alle Buchungen, Zahlungen, Kassenbuch, Einsätze, Termine, Abzugslisten, Kassenstürze und das Protokoll und setzt alle Kontostände auf null. Mitglieder, Artikel mit Preisen, Benutzer und QR-Codes bleiben. Zur Sicherheit muss man „LÖSCHEN“ eintippen. Danach Anfangsbestand der Kasse eintragen und Inventur machen.
 - **Ablauf des Zugangsschlüssels:** Unter Abschluss & Einstellungen → Gerät & Sicherheit das Datum „gültig bis“ eintragen (steht bei GitHub beim Schlüssel). 30 Tage vorher erscheint ein Hinweis.
 
 ---
