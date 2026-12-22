@@ -536,6 +536,7 @@ function render(){
   if (act){ const el=document.getElementById(act); if (el){ el.focus(); try{ if(sel && sel[0]!=null) el.setSelectionRange(sel[0],sel[1]); }catch(e){} } }
   fitNames();
   wakeCheck();
+  if (ss.get("kantine.rzimport") && S.loaded.size >= COLS.length+1 && (!usersOn() || curUser()) && !$("#modalRoot").innerHTML){ const d=ss.get("kantine.rzimport"); ss.set("kantine.rzimport", null); setTimeout(()=>recipeImport(d), 50); }
 }
 // Artikelnamen auf den Kacheln immer einzeilig: bei Bedarf Schrift verkleinern
 function fitNames(){
@@ -1437,7 +1438,7 @@ function describeOp(op, before){
     case "codes": return op.t==="set" ? `Neuer QR-Code für ${mName(op.id)}` : null;
     case "recipes":
       if (op.t==="del") return `Rezept gelöscht: ${before?before.name:""}`;
-      if (op.t==="set" && !before) return `Rezept angelegt: ${d.name} (für ${d.persons} ${d.persons===1?"Person":"Personen"})`;
+      if (op.t==="set" && !before) return `Rezept angelegt: ${d.name} (für ${d.persons} ${d.persons===1?"Person":"Personen"}${d.from?`, von ${d.from}`:""})`;
       return `Rezept geändert: ${d.name||(before&&before.name)||""}`;
     case "events":
       if (op.t==="del") return `Termin gelöscht: ${before?before.title:""}`;
@@ -1929,7 +1930,7 @@ function kassensturzList(){
 const HELP = {
   kiosk: ["Mitglieder", "Namen antippen, Artikel antippen, buchen. „Mehrere buchen“ gibt mehreren Kameraden dasselbe. Über die Kacheln oben bucht ihr Barverkauf an Gäste, Einsätze und Übungen (auf FF/JF Kasse) oder eine Runde. „Essen aufteilen“ verteilt einen Gesamtbetrag auf die Teilnehmer. Stornieren geht bis 15 Minuten nach der Buchung."],
   termine: ["Termine", "Grillabend, Übungsessen, Kameradschaftsabend. Anmelden kann das Kantinenteam für jeden Kameraden. Nach dem Termin: feste Preise mit „Kosten auf Konten buchen“, eingekauftes oder bestelltes Essen mit „Kosten aufteilen“ – dann zahlt jeder angemeldete Kamerad seinen Anteil, mit Begleitung entsprechend mehr."],
-  rezepte: ["Rezepte", "Rezepte für größere Mengen. Jedes Rezept wird für die Personenzahl eingetragen, die man kennt (z. B. 1 oder 10). Beim Kochen gibst du ein, für wie viele gekocht wird – die App rechnet alle Zutaten hoch oder runter und rundet sinnvoll. Die Kameraden sehen die Rezepte auch über ihren QR-Code."],
+  rezepte: ["Rezepte", "Kameraden können am Handy über ihren QR-Code Rezepte vorschlagen; der Link wird hier mit „Vorschlag einfügen“ oder durch Antippen übernommen. Rezepte für größere Mengen. Jedes Rezept wird für die Personenzahl eingetragen, die man kennt (z. B. 1 oder 10). Beim Kochen gibst du ein, für wie viele gekocht wird – die App rechnet alle Zutaten hoch oder runter und rundet sinnvoll. Die Kameraden sehen die Rezepte auch über ihren QR-Code."],
   lager: ["Lager", "Jede Buchung zieht automatisch vom Bestand ab. Nach dem Einkauf „Einkauf einbuchen“, zum Nachzählen „Inventur“. Was ohne Bezahlung rausgeht – Getränke für den Dienstabend, Bruch, Abgelaufenes – über „Ausbuchen“. Fällt etwas unter den Mindestbestand, steht es auf der Einkaufsliste, mit einer Menge passend zum Verbrauch der letzten Wochen."],
   ausbuchen: ["Ausbuchen", "Für alles, was rausgeht, ohne dass jemand zahlt: Getränke für den Dienstabend, ein Kasten mit Bruch, Abgelaufenes. Grund wählen, Menge eintragen, ausbuchen. Der Bestand stimmt dann wieder, niemand wird belastet, und im Protokoll steht, wer es war. Soll doch jemand zahlen, bucht ihr ganz normal über den Reiter Mitglieder."],
   einkauf: ["Einkauf einbuchen", "Nach dem Einkauf eintragen, was neu ins Lager kommt – Kästen oder einzelne Flaschen. Das Haltbarkeitsdatum kannst du gleich mit anpassen. Kam das Geld aus der Kantinenkasse, trägt der Kantinenchef unten den Betrag vom Kassenbon ein und fotografiert den Bon – dann steht der Einkauf auch im Kassenbuch."],
@@ -2134,18 +2135,20 @@ function recipeShow(r){
     upd();
   });
 }
-function recipeForm(id){
-  const r = id ? S.recipes[id] : {name:"", persons:10, from:who(), items:[], steps:""};
+function recipeForm(id, preset, opt){
+  opt=opt||{};
+  const r = id ? S.recipes[id] : (preset || {name:"", persons:10, from:who(), items:[], steps:""});
   if (!r) return;
-  modal(`<h3>${id?"Rezept bearbeiten":"Neues Rezept"}</h3>
+  modal(`<h3>${opt.title || (id?"Rezept bearbeiten":"Neues Rezept")}</h3>${opt.intro||""}
     <label class="f">Name des Gerichts<input type="text" id="rzName" maxlength="60" value="${esc(r.name)}" placeholder="z. B. Chili con Carne"></label>
     <div class="grid2"><label class="f">Für wie viele Personen?<input type="number" id="rzPers" min="1" max="999" step="1" value="${r.persons||""}" inputmode="numeric"><span class="hint">So, wie du das Rezept kennst – 1, 4, 10 …</span></label>
-    <label class="f">Rezept von<input type="text" id="rzFrom" maxlength="40" value="${esc(r.from||"")}"><span class="hint">Vorausgefüllt mit dem angemeldeten Namen, änderbar.</span></label></div>
+    ${opt.fixedFrom!=null?`<div class="f"><span>Rezept von</span><b style="padding:10px 0">${esc(opt.fixedFrom)}</b><input type="hidden" id="rzFrom" value="${esc(opt.fixedFrom)}"></div>`
+      :`<label class="f">Rezept von<input type="text" id="rzFrom" maxlength="40" value="${esc(r.from||"")}"><span class="hint">${preset&&preset.from?"Aus dem Vorschlag übernommen, änderbar.":"Vorausgefüllt mit dem angemeldeten Namen, änderbar."}</span></label>`}</div>
     <label class="f">Zutaten<textarea id="rzItems" rows="8" placeholder="500 g Hackfleisch&#10;2 Zwiebeln&#10;1 Dose Kidneybohnen&#10;1 EL Paprikapulver&#10;Salz und Pfeffer nach Geschmack">${esc((r.items||[]).map(rzLine).join("\n"))}</textarea>
       <span class="hint">Eine Zutat pro Zeile, Menge zuerst. Zeilen ohne Menge (z. B. „Salz nach Geschmack“) werden nicht umgerechnet.</span></label>
     <div class="panel" style="padding:6px 14px"><div class="eyebrow" style="margin-top:6px">So versteht die App die Zutaten</div><div id="rzPrev"></div></div>
     <label class="f">Zubereitung<textarea id="rzSteps" rows="6" placeholder="Schritt für Schritt …">${esc(r.steps||"")}</textarea></label>
-    <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="rzSave">Speichern</button></div>`, root=>{
+    <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="rzSave">${opt.saveLabel||"Speichern"}</button></div>`, root=>{
     const items=()=>root.querySelector("#rzItems").value.split("\n").map(rzParseLine).filter(Boolean);
     const prev=()=>{ const it=items(); root.querySelector("#rzPrev").innerHTML = it.length ? rzTable({items:it, persons:1},1) : `<p class="muted small" style="margin:6px 0">Noch keine Zutaten.</p>`; };
     root.querySelector("#rzItems").oninput=prev; prev();
@@ -2155,10 +2158,59 @@ function recipeForm(id){
       if (!(persons>=1)){ toast("Bitte eintragen, für wie viele Personen das Rezept ist."); return; }
       const it=items(); if (!it.length){ toast("Bitte mindestens eine Zutat eintragen."); return; }
       const data={name, persons, from:root.querySelector("#rzFrom").value.trim(), items:it, steps:root.querySelector("#rzSteps").value.trim(), ts:Date.now(), by:who()};
+      if (opt.onSave){ opt.onSave(data); return; }
       const ok = id ? await w(db=>db.doc("recipes/"+id).set({...r, ...data}),"Rezept gespeichert") : await w(db=>db.collection("recipes").doc().set(data),`Rezept „${name}“ angelegt`);
       if (ok) closeModal();
     };
   }, true);
+}
+// --- Rezeptvorschläge per Link (vom Handy über den QR-Code)
+const b64u = bytes => b64(bytes).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u = s => unb64(String(s).replace(/-/g,"+").replace(/_/g,"/") + "===".slice((String(s).length+3)%4));
+async function rzEncode(d){ return b64u(await gz(tenc.encode(JSON.stringify({v:1, n:d.name, p:d.persons, f:d.from, i:d.items.map(x=>[x.q,x.u,x.n]), s:d.steps})))); }
+async function rzDecode(str){
+  const m=String(str||"").match(/#?rz=([A-Za-z0-9_-]+)/); const code=m?m[1]:String(str||"").trim();
+  const o=JSON.parse(tdec.decode(await gunz(unb64u(code))));
+  const cut=(x,n)=>String(x||"").slice(0,n);
+  const items=(Array.isArray(o.i)?o.i:[]).slice(0,80).map(a=>({q:typeof a[0]==="number"&&isFinite(a[0])&&a[0]>0?a[0]:null, u:cut(a[1],12), n:cut(a[2],80)||"?"}));
+  const persons=Math.min(999,Math.max(1,parseInt(o.p)||1));
+  if (!o.n || !items.length) throw new Error("leer");
+  return {name:cut(o.n,60), persons, from:cut(o.f,40), items, steps:cut(o.s,4000)};
+}
+const rzBase = () => location.origin + location.pathname.replace(/index\.html$/,"");
+function memberRecipePropose(){
+  recipeForm(null, {name:"", persons:4, from:MV.name, items:[], steps:""}, {title:"Rezept vorschlagen", fixedFrom:MV.name, saveLabel:"Weiter zum Senden",
+    intro:`<p class="muted" style="margin:0">Dein Vorschlag geht als Link an das Kantinenteam. Dort wird er mit deinem Namen übernommen.</p>`,
+    onSave: async d=>{
+      const link=rzBase()+"#rz="+(await rzEncode(d)); const text=`Rezeptvorschlag für die Kantine: ${d.name} (für ${d.persons} ${d.persons===1?"Person":"Personen"}) von ${d.from}`;
+      modal(`<h3>Vorschlag senden</h3><p style="margin:0">Schick den Link an jemanden aus dem Kantinenteam. Am Tablet oder PC der Kantine geöffnet, wird „${esc(d.name)}“ mit deinem Namen übernommen.</p>
+        <div class="row">${navigator.share?`<button class="btn primary" id="rzShare">Teilen …</button>`:""}<a class="btn" href="https://wa.me/?text=${encodeURIComponent(text+"\n"+link)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Rezeptvorschlag: "+d.name)}&body=${encodeURIComponent(text+"\n\n"+link)}">E-Mail</a><button class="btn" id="rzCopy">Link kopieren</button></div>
+        <div class="actions"><button class="btn" data-close>Fertig</button></div>`, root=>{
+        const sh=root.querySelector("#rzShare"); if (sh) sh.onclick=()=>navigator.share({title:"Rezeptvorschlag", text, url:link}).catch(()=>{});
+        root.querySelector("#rzCopy").onclick=()=>copyText(link,"Link zum Rezeptvorschlag");
+      });
+    }});
+}
+async function recipeImport(str){
+  let d; try{ d=await rzDecode(str); }catch(e){ toast("Dieser Link enthält keinen lesbaren Rezeptvorschlag."); return; }
+  if (!(canWrite()&&can("book"))){ toast("Zum Übernehmen bitte anmelden."); return; }
+  const dup=list("recipes").find(r=>r.name.trim().toLowerCase()===d.name.trim().toLowerCase());
+  modal(`<h3>Rezeptvorschlag</h3>
+    <p style="margin:0"><b>${esc(d.name)}</b> · für ${d.persons} ${d.persons===1?"Person":"Personen"}${d.from?` · von <b>${esc(d.from)}</b>`:""}</p>
+    ${dup?`<div class="note">Es gibt schon ein Rezept „${esc(dup.name)}“${dup.from?` von ${esc(dup.from)}`:""}. Übernehmen legt ein zweites an.</div>`:""}
+    <div class="panel" style="padding:6px 14px"><div class="eyebrow" style="margin-top:6px">Zutaten</div>${rzTable(d, d.persons)}</div>
+    ${d.steps?`<div><div class="eyebrow">Zubereitung</div><p style="margin:4px 0 0">${esc(d.steps).replace(/\n/g,"<br>")}</p></div>`:""}
+    <div class="actions"><button class="btn" data-close style="margin-right:auto">Verwerfen</button><button class="btn" id="rzImpEdit">Vorher bearbeiten</button><button class="btn primary" id="rzImpOk">Übernehmen</button></div>`, root=>{
+    root.querySelector("#rzImpOk").onclick=async()=>{ if (await w(db=>db.collection("recipes").doc().set({...d, ts:Date.now(), by:who()}),`Rezept „${d.name}“ übernommen`)){ closeModal(); if (UI.view!=="rezepte") location.hash="#rezepte"; else render(); } };
+    root.querySelector("#rzImpEdit").onclick=()=>recipeForm(null, d);
+  }, true);
+}
+function recipePaste(){
+  modal(`<h3>Vorschlag einfügen</h3><p class="muted" style="margin:0">Den Link aus WhatsApp oder der E-Mail kopieren und hier einfügen.</p>
+    <textarea id="rzPaste" rows="4" placeholder="https://…#rz=…"></textarea>
+    <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="rzPasteOk">Weiter</button></div>`, root=>{
+    root.querySelector("#rzPasteOk").onclick=()=>{ const v=root.querySelector("#rzPaste").value.trim(); if (!v){ toast("Bitte den Link einfügen."); return; } recipeImport(v); };
+  });
 }
 function vRezepte(){
   const q=(UI.rzq||"").trim().toLowerCase();
@@ -2166,7 +2218,7 @@ function vRezepte(){
   const rs=q ? all.filter(r=>(r.name+" "+(r.from||"")+" "+(r.items||[]).map(i=>i.n).join(" ")).toLowerCase().includes(q)) : all;
   return `<div class="stack">
     <div class="row between"><div><h2>Rezepte ${help("rezepte")}</h2></div>
-      ${canWrite()&&can("book")?`<button class="btn primary" data-act="rznew">Rezept anlegen</button>`:""}</div>
+      ${canWrite()&&can("book")?`<div class="row"><button class="btn" data-act="rzpaste">Vorschlag einfügen</button><button class="btn primary" data-act="rznew">Rezept anlegen</button></div>`:""}</div>
     ${all.length>6?`<input type="search" id="rzSearch" value="${esc(UI.rzq||"")}" placeholder="Rezept oder Zutat suchen" aria-label="Rezepte suchen">`:""}
     ${rs.length?`<div class="rzgrid">${rs.map(r=>`<button class="tile rztile" data-act="rzshow" data-id="${r.id}"><span class="rzname">${esc(r.name)}</span><span class="sub">für ${r.persons} ${r.persons===1?"Person":"Personen"} · ${(r.items||[]).length} Zutaten${r.from?` · von ${esc(r.from)}`:""}</span></button>`).join("")}</div>`
       : `<div class="empty"><b>${all.length?"Nichts gefunden.":"Noch keine Rezepte."}</b><span>${all.length?"Anderen Suchbegriff versuchen.":"Mit „Rezept anlegen“ das erste Rezept eintragen – für so viele Personen, wie du es kennst."}</span></div>`}
@@ -2263,6 +2315,8 @@ document.addEventListener("click", async ev => {
     case "medit": memberForm(id); break;
     case "pnew": productForm(); break;
     case "rznew": recipeForm(); break;
+    case "rzpaste": recipePaste(); break;
+    case "rzpropose": if (MODE==="member" && MV) memberRecipePropose(); break;
     case "rzedit": recipeForm(id); break;
     case "rzshow": { const r = MODE==="member" ? (MV.recipes||[]).find(x=>x.id===id) : (S.recipes[id]?{id,...S.recipes[id]}:null); if (r) recipeShow(r); break; }
     case "pedit": productForm(id); break;
@@ -2378,7 +2432,7 @@ document.addEventListener("visibilitychange", wakeCheck);
 document.addEventListener("click", ()=>{ if (!wakeLock) wakeCheck(); });
 
 // Routing
-function route(){ if (MODE!=="staff") return; const h=location.hash.slice(1); UI.view = VIEWS.includes(h)? h : "kiosk"; if (UI.view!=="kiosk") UI.sel=null; closeModal(); render(); window.scrollTo({top:0}); }
+function route(){ if (MODE!=="staff") return; if (/^#rz=/.test(location.hash)){ ss.set("kantine.rzimport", location.hash.slice(4)); location.hash="#rezepte"; return; } const h=location.hash.slice(1); UI.view = VIEWS.includes(h)? h : "kiosk"; if (UI.view!=="kiosk") UI.sel=null; closeModal(); render(); window.scrollTo({top:0}); }
 window.addEventListener("hashchange", route);
 window.addEventListener("resize", ()=>{ fitNames(); try{ document.documentElement.style.setProperty("--hdr", (document.querySelector("header.top")?.offsetHeight||150)+"px"); }catch(e){} });
 function sync(state){ $("#syncDot").className="dot"+(state==="on"?" on":state==="err"?" err":""); $("#syncText").textContent = state==="on"?"Live":state==="err"?"Offline":"Verbinde …"; }
@@ -2772,8 +2826,8 @@ function memberRender(){
     <div class="panel section"><h3>Buchungen</h3>
       ${tx.length?`<ul class="list">${tx.slice(0,80).map(t=>`<li><span class="grow">${t.txt}<br><span class="muted small">${tsStr(t.ts)}</span></span><b class="num ${t.amt<0?"":"pos"}">${eurS(t.amt)}</b></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Seit dem letzten Abschluss keine Buchungen.</p>`}
       ${MV.carry?`<p class="muted" style="margin:0">Übertrag aus früheren Abschlüssen: <b class="num">${eurS(MV.carry)}</b></p>`:""}</div>
-    ${MV.recipes.length?`<div class="panel section"><h3>Rezepte</h3><p class="muted small" style="margin:0">Antippen, Personenzahl eingeben – die Zutaten werden umgerechnet.</p>
-      <ul class="list">${MV.recipes.map(r=>`<li><button class="btn ghost" style="flex:1;justify-content:space-between;text-align:left" data-act="rzshow" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><br><span class="muted small">für ${r.persons} ${r.persons===1?"Person":"Personen"}${r.from?` · von ${esc(r.from)}`:""}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul></div>`:""}
+    ${MV.rk!==undefined?`<div class="panel section"><div class="row between"><h3>Rezepte</h3><button class="btn small" data-act="rzpropose">Rezept vorschlagen</button></div>${MV.recipes.length?`<p class="muted small" style="margin:0">Antippen, Personenzahl eingeben – die Zutaten werden umgerechnet.</p>
+      <ul class="list">${MV.recipes.map(r=>`<li><button class="btn ghost" style="flex:1;justify-content:space-between;text-align:left" data-act="rzshow" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><br><span class="muted small">für ${r.persons} ${r.persons===1?"Person":"Personen"}${r.from?` · von ${esc(r.from)}`:""}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">Noch keine Rezepte. Schlag gern eins vor.</p>`}</div>`:""}
     <p class="muted small" style="margin:0">Stand: ${MV.at?tsStr(MV.at):"–"}. Neue Buchungen erscheinen nach einigen Minuten. Diese Seite als Lesezeichen speichern – der Link ist persönlich, bitte nicht weitergeben.</p>
   </div>`;
 }
@@ -2782,6 +2836,8 @@ function memberRender(){
 window.__kantine = { syncNow:()=>syncNow(), publish:()=>publishMembers(), pending:()=>PENDING.length };
 if ("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 async function boot(){
+  const rzl=location.hash.match(/^#rz=([A-Za-z0-9_-]+)$/);
+  if (rzl){ ss.set("kantine.rzimport", rzl[1]); try{ history.replaceState(null,"",location.pathname+location.search+"#rezepte"); }catch(e){ location.hash="#rezepte"; } }
   const m=location.hash.match(/^#k=([A-Za-z0-9_-]{24,})$/);
   const ok = OWNER && APPREPO && DATAREPO && !/DEIN/i.test(OWNER+APPREPO+DATAREPO) && window.crypto && crypto.subtle && window.CompressionStream;
   if (!ok){ setChrome(false); showMsg("Die Kantine ist noch nicht eingerichtet.", window.CompressionStream?"In der Datei config.js fehlen die Namen der Repositories. Siehe ANLEITUNG.md.":"Dieser Browser ist zu alt. Bitte einen aktuellen Chrome, Edge, Firefox oder Safari verwenden."); return; }
@@ -2789,7 +2845,11 @@ async function boot(){
     document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState==="visible") memberLoad(); }); return; }
   TOKEN = ls.get("kantine.token") || ss.get("kantine.token") || "";
   const dk = ls.get("kantine.dek") || ss.get("kantine.dek");
-  if (!TOKEN || !dk){ showSetup(); return; }
+  if (!TOKEN || !dk){
+    if (ss.get("kantine.rzimport")){ const link=rzBase()+"#rz="+ss.get("kantine.rzimport"); setChrome(false);
+      showMsg("Rezeptvorschlag", "Dieser Browser ist nicht mit der Kantine verbunden. Öffne den Link am Tablet oder PC der Kantine – oder kopiere ihn und füge ihn in der Kantinen-App unter Rezepte → „Vorschlag einfügen“ ein.", `<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" id="rzCopyL">Link kopieren</button><button class="btn" id="rzSetup">Dieses Gerät verbinden</button></div>`);
+      $("#rzCopyL").onclick=()=>copyText(link,"Link zum Rezeptvorschlag"); $("#rzSetup").onclick=()=>showSetup(); return; }
+    showSetup(); return; }
   try{ DEK=await importDek(unb64(dk)); }catch(e){ showSetup(); return; }
   await loadCache();
   startStaff();
