@@ -107,6 +107,7 @@ Ist eine Team-PIN gesetzt, sperrt sich die App nach 10 Minuten ohne Bedienung; e
 - **Kassensturz:** Verwaltung → Kassenbuch → **Kassensturz**. Scheine und Münzen zählen (oder Gesamtbetrag eingeben), die App vergleicht mit dem Kassenbuch. Eine Differenz kann direkt als Korrektur („Kassendifferenz“) gebucht werden. Alle Kassenstürze stehen im Protokoll und im Jahresabschluss.
 - **Ausbuchen:** Lager → **Ausbuchen**. Für Ware, die ohne Berechnung rausgeht (z. B. Herausgabe, Bruch, abgelaufen): Grund wählen, Mengen eintragen. Der Bestand sinkt, niemand wird belastet, im Protokoll steht wer, wann und warum. Inventur, Einkauf und Ausbuchen zeigen auch pausierte Artikel.
 - **Inventur:** zeigt beim Eintragen sofort die Abweichung zum erwarteten Bestand (Stück und Wert). Abweichungen stehen im Protokoll und im Jahresabschluss.
+- **Artikelbilder:** Verwaltung → Stammdaten → Artikel **Bearbeiten** → **Bild hinzufügen**. Das Foto wird quadratisch zugeschnitten, verkleinert und verschlüsselt gespeichert und erscheint auf der Kachel im Reiter Mitglieder. Jedes Gerät lädt es einmal und hat es danach auch offline.
 - **Saisonartikel:** Verwaltung → Stammdaten → **Saison beendet**. Der Artikel verschwindet aus dem Reiter Mitglieder und aus dem Lager, bleibt aber in Statistik und Abrechnung. Mit **Wieder anbieten** ist er zurück.
 - **Quartals-Erinnerung:** In den letzten 7 Tagen eines Quartals erinnert die Verwaltung an Abzugsliste und Sicherung.
 - **Protokoll:** Verwaltung → Protokoll zeigt, wer wann an welchem Gerät Preise, Mitglieder, Zahlungen, Kassenbuch oder Einstellungen geändert und was storniert hat. Exportierbar als CSV.
@@ -154,7 +155,8 @@ Die Benutzer-Passwörter regeln, wer in der App was darf. Den Zugang zu den Date
 ## Datensicherung
 
 - Jeder Abgleich legt im Repository `kantine-daten` eine neue Version ab – ältere Stände bleiben in der Versionsgeschichte erhalten.
-- Zusätzlich: **Verwaltung → Abschluss & Einstellungen → Sicherung herunterladen** (z. B. nach jedem Quartal, auf USB-Stick). Diese Datei ist **nicht** verschlüsselt – vertraulich aufbewahren.
+- Beim **Abschluss** wird automatisch eine Sicherung heruntergeladen (Datei „…-vor-Abschluss.json“) – bitte auf USB-Stick ablegen. Artikelbilder sind darin nicht enthalten, sie bleiben im Daten-Repository.
+- Zusätzlich jederzeit: **Verwaltung → Abschluss & Einstellungen → Sicherung herunterladen** (z. B. nach jedem Quartal, auf USB-Stick). Diese Datei ist **nicht** verschlüsselt – vertraulich aufbewahren.
 
 ## Datenschutz – kurz
 

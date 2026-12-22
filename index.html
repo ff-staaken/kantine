@@ -170,6 +170,9 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9r
 .ptile.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 .ptile .pn{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere;padding-right:30px}
 .ptile .pp{font-weight:600}
+.ptile .pimg{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;margin-bottom:4px}
+.pimgedit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pimgedit img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff}
 .ptile .ps{font-size:.8rem;color:var(--muted);margin-top:auto;padding-right:40px}
 .ptile .ps.low{color:var(--warn);font-weight:600}
 .ptile .ps.out,.ptile .ps.exp{color:var(--bad);font-weight:700}
@@ -583,7 +586,7 @@ function vKioskProducts(t, ps){
       const stTxt = mh==="exp"?mhdText(p) : st==="none"?(mh==="soon"?mhdText(p):"") : st==="out"?"Laut Bestand leer" : st==="low"?`Nur noch ${s}` : (mh==="soon"?mhdText(p):`${s} da`);
       const cls = mh==="exp"?"exp":st==="out"?"out":(st==="low"||mh==="soon")?"low":"";
       return `<div class="ptile ${q?"sel":""}" role="button" tabindex="0" data-act="add" data-id="${p.id}" aria-label="${esc(p.name)} hinzufügen">
-        <span class="pn">${esc(p.name)}</span><span class="pp num">${eur(p.price)}</span><span class="ps ${cls}">${stTxt}</span>
+        ${imgTag(p.img,"pimg")}<span class="pn">${esc(p.name)}</span><span class="pp num">${eur(p.price)}</span><span class="ps ${cls}">${stTxt}</span>
         ${q?`<span class="badge num">${q}</span><button class="minus" data-act="sub" data-id="${p.id}" aria-label="Eins weniger ${esc(p.name)}">−</button>`:""}</div>`;
     }).join("")}</div></div>`).join("")}
     <div class="cartbar"><div><div class="eyebrow">${items?(t.t==="x"?`${items} Artikel je Person`:`${items} Artikel`):"Noch nichts gewählt"}</div><div class="sum num">${t.t==="x"&&items?`${eur(total)} <span class="muted" style="font-size:1rem">· zusammen ${eur(total*t.ids.length)}</span>`:eur(total)}</div></div>
@@ -1054,6 +1057,11 @@ function productForm(id){
     <div class="grid2">${id?"":`<label class="f">Aktueller Bestand (Stück)<input type="number" id="pStock" min="0" step="1" value="0"></label>`}
     <label class="f">Mindestbestand<input type="number" id="pMin" min="0" step="1" value="${p.min||0}"><span class="hint">Darunter auf die Einkaufsliste.</span></label>
     <label class="f">MHD (nächstes)<input type="date" id="pMhd" value="${esc(p.mhd||"")}"></label></div>
+    <div class="eyebrow">Bild</div>
+    <div class="pimgedit"><img id="pImgPrev" alt="" ${p.img&&imgSrc(p.img)?`src="${imgSrc(p.img)}"`:"hidden"} data-img="${esc(p.img||"")}">
+      <label class="btn small" for="pImgFile">${p.img?"Bild ändern":"Bild hinzufügen"}</label><input type="file" id="pImgFile" accept="image/*" hidden>
+      ${p.img?`<button class="btn small" type="button" id="pImgDel">Bild entfernen</button>`:""}
+      <span class="hint" style="flex-basis:100%">Optional. Wird quadratisch zugeschnitten und erscheint auf der Kachel im Reiter Mitglieder. Zum Hochladen braucht es Internet.</span></div>
     <div class="eyebrow">Pfand &amp; Kasten</div>
     <div class="grid2"><label class="f">Pfand je Flasche in €<input type="text" id="pPfand" inputmode="decimal" value="${p.pfand?centsIn(p.pfand):""}" placeholder="0,08 oder 0,15"></label>
     <label class="f">Flaschen je Kasten<input type="number" id="pCrate" min="0" step="1" value="${p.crate||""}" placeholder="20"></label>
@@ -1061,6 +1069,10 @@ function productForm(id){
     ${id?`<label class="row" style="font-weight:600"><input type="checkbox" id="pActive" ${p.active!==false?"checked":""}> Im Verkauf</label>
     <p class="muted small" style="margin:0">Ein neuer Preis gilt für neue Buchungen.</p>`:""}
     <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="pSave">Speichern</button></div>`, r=>{
+    let imgBlob=null, imgDel=false; const prev=r.querySelector("#pImgPrev");
+    r.querySelector("#pImgFile").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+      try{ imgBlob=await makeThumb(f); imgDel=false; prev.src=URL.createObjectURL(imgBlob); prev.hidden=false; }catch(err){ toast("Dieses Bild kann nicht gelesen werden."); } };
+    const delB=r.querySelector("#pImgDel"); if (delB) delB.onclick=()=>{ imgDel=true; imgBlob=null; prev.hidden=true; delB.disabled=true; };
     r.querySelector("#pSave").onclick = async ()=>{
       const v=s=>r.querySelector(s).value;
       const name=v("#pName").trim(), price=parseEur(v("#pPrice"));
@@ -1070,10 +1082,16 @@ function productForm(id){
       if (!(pf>=0)||!(cp>=0)){ toast("Pfand bitte als Betrag eingeben, z. B. 0,08."); return; }
       const data={name, price, cat:v("#pCat"), min:Math.max(0,parseInt(v("#pMin"))||0), track:r.querySelector("#pTrack").checked,
         ml:Math.max(0,parseInt(v("#pMl"))||0), pfand:pf, crate:Math.max(0,parseInt(v("#pCrate"))||0), crateP:cp, mhd:v("#pMhd")||""};
+      const oldImg=id?S.products[id].img||"":"";
+      if (imgBlob){ const b=r.querySelector("#pSave"); b.disabled=true; b.textContent="Lade Bild hoch …";
+        try{ if (!S.assets) throw 0; data.img=(await S.assets.upload(imgBlob,"bilder")).id; IMG[data.img]=await blobToDataUrl(imgBlob); ls.set("kantine.img:"+data.img, IMG[data.img]); }
+        catch(e){ toast("Bild konnte nicht hochgeladen werden (Internet?). Artikel wird ohne neues Bild gespeichert."); }
+        b.disabled=false; b.textContent="Speichern"; }
+      else if (imgDel) data.img="";
       let ok;
       if (id){ data.active=r.querySelector("#pActive").checked; if (pf && !S.products[id].pfand){ data.emptyBase=0; data.emptyAt=Date.now(); } ok=await w(db=>db.doc("products/"+id).update(data),"Artikel gespeichert"); }
       else { const now=Date.now(); Object.assign(data,{active:true, base:Math.max(0,parseInt(v("#pStock"))||0), baseAt:now, emptyBase:0, emptyAt:now}); ok=await w(db=>db.collection("products").doc().set(data),`${name} angelegt`); }
-      if (ok) closeModal();
+      if (ok){ closeModal(); if (oldImg && data.img!==undefined && data.img!==oldImg){ ls.set("kantine.img:"+oldImg,null); delete IMG[oldImg]; S.assets && S.assets.delete(oldImg).catch(()=>{}); } }
     };
   });
 }
@@ -1298,18 +1316,25 @@ function closePrep(){
     <ul class="list">
       ${row("pdf",`Kontoauszüge für alle als PDF (${ids.length} Mitglieder)`,`<button class="btn small" id="cpPdf" ${ids.length?"":"disabled"}>Erstellen</button>`)}
       ${row("csv","Alle Buchungen als Tabelle (CSV)",`<button class="btn small" id="cpCsv">Exportieren</button>`)}
-      ${row("backup","Sicherung herunterladen",`<button class="btn small" id="cpBak">Herunterladen</button>`)}
+      <li><span class="pill ok">automatisch</span><span class="grow">Sicherung wird beim Abschluss heruntergeladen</span></li>
     </ul>
     <div class="actions"><button class="btn" data-close>Abbrechen</button><button class="btn danger" id="cpGo">Weiter zum Abschluss</button></div>`, r=>{
     r.querySelector("#cpPdf").onclick=async()=>{ UI.prep.pdf=true; await statementPdf(ids,"all"); };
     r.querySelector("#cpCsv").onclick=()=>{ UI.prep.csv=true; document.querySelector('[data-act="csvtx"]')?.click(); setTimeout(closePrep,300); };
-    r.querySelector("#cpBak").onclick=()=>{ UI.prep.backup=true; document.querySelector('[data-act="backup"]')?.click(); setTimeout(closePrep,300); };
     r.querySelector("#cpGo").onclick=()=>{ closeModal(); runClose(); };
   });
 }
+function downloadBackup(suffix){
+  const out={app:"kantine", version:1, created:new Date().toISOString(), docs:[], codes:Object.entries(S.codes).map(([m,code])=>({member_id:m,code}))};
+  for (const c of COLS) for (const [did,d] of Object.entries(S[c])) out.docs.push({col:c,id:did,data:d});
+  out.docs.push({col:"settings",id:"app",data:S.settings});
+  saveFile(`Kantine-Sicherung-${today()}${suffix?"-"+suffix:""}.json`, JSON.stringify(out), "application/json");
+  return out;
+}
 function runClose(){
   const nB=Object.keys(S.bookings).length, nP=Object.keys(S.payments).length;
-  confirmBox("Abschluss durchführen", `${nB} Buchungen und ${nP} Einzahlungen werden zusammengefasst und dann gelöscht. Kontostände, Bestände, Leergut, Einsatzverpflegung und Statistik bleiben gleich. Das lässt sich nicht rückgängig machen – vorher „Alle Buchungen exportieren“.`, "Abschluss durchführen", async()=>{
+  confirmBox("Abschluss durchführen", `${nB} Buchungen und ${nP} Einzahlungen werden zusammengefasst und dann gelöscht. Kontostände, Bestände, Leergut, Einsatzverpflegung und Statistik bleiben gleich. Das lässt sich nicht rückgängig machen. Vorher wird automatisch eine Sicherung heruntergeladen.`, "Abschluss durchführen", async()=>{
+    downloadBackup("vor-Abschluss");
     const now=Date.now();
     const bk=list("bookings"), py=list("payments");
     // 1. alles vorher berechnen
@@ -1329,7 +1354,8 @@ function runClose(){
       for (const [id,t] of rW) await db.doc("rounds/"+id).update({carryTotal:t});
       for (const b of bk) await db.doc("bookings/"+b.id).delete();
       for (const p of py) await db.doc("payments/"+p.id).delete();
-    }, "Abschluss erledigt"); } finally { LOG_MUTE--; }
+      await db.doc("settings/app").update({lastBackup:now});
+    }, "Abschluss erledigt. Die Sicherung wurde heruntergeladen."); } finally { LOG_MUTE--; }
     UI.prep={};
     addLog(`Abschluss durchgeführt: ${bk.length} Buchungen und ${py.length} Zahlungen zusammengefasst`, "system");
   }, true);
@@ -1340,6 +1366,7 @@ let LOG_MUTE = 0;
 const LOGCOLS = {invs:1, outs:1, counts:1, splits:1, users:1, members:1, products:1, payments:1, cash:1, settings:1, codes:1, settlements:1, events:1, bookings:1};
 const LOGCAT = {invs:"Artikel & Preise", outs:"Artikel & Preise", counts:"Zahlungen & Kasse", splits:"Zahlungen & Kasse", users:"Sonstiges", members:"Mitglieder", products:"Artikel & Preise", payments:"Zahlungen & Kasse", cash:"Zahlungen & Kasse", settlements:"Zahlungen & Kasse", bookings:"Stornos", settings:"Sonstiges", codes:"Sonstiges", events:"Sonstiges", system:"Sonstiges"};
 function fmtVal(k, v){
+  if (k==="img") return v?"neu":"keins";
   if (v==null || v==="") return "–";
   if (["price","pfand","crateP","amount","cashStart"].includes(k)) return eur(v);
   if (typeof v==="boolean") return v?"ja":"nein";
@@ -1367,7 +1394,7 @@ function describeOp(op, before){
     case "products":
       if (op.t==="del") return `Artikel gelöscht: ${before?before.name:op.id}`;
       if (op.t==="set" && !before) return `Artikel angelegt: ${d.name} (${eur(d.price)})`;
-      return diffText(`Artikel ${before?before.name:""}`, before, d, {name:"Name", price:"Preis", cat:"Kategorie", active:"im Verkauf", min:"Mindestbestand", base:"Bestand", mhd:"MHD", pfand:"Pfand", track:"Bestand zählen"});
+      return diffText(`Artikel ${before?before.name:""}`, before, d, {name:"Name", price:"Preis", cat:"Kategorie", active:"im Verkauf", min:"Mindestbestand", base:"Bestand", mhd:"MHD", pfand:"Pfand", track:"Bestand zählen", img:"Bild"});
     case "payments":
       return op.t==="set" ? `Zahlung ${eurS(d.amount)} für ${mName(d.m)} (${d.note||"ohne Art"})` : null;
     case "cash":
@@ -2110,13 +2137,7 @@ document.addEventListener("click", async ev => {
     case "stmt": statementModal(id); break;
     case "stmtall": statementModal(null); break;
     case "yearpdf": t.disabled=true; await yearReportPdf(+($("#yrSel")?.value||new Date().getFullYear())); t.disabled=false; break;
-    case "backup": {
-      const out={app:"kantine", version:1, created:new Date().toISOString(), docs:[], codes:Object.entries(S.codes).map(([m,code])=>({member_id:m,code}))};
-      for (const c of COLS) for (const [did,d] of Object.entries(S[c])) out.docs.push({col:c,id:did,data:d});
-      out.docs.push({col:"settings",id:"app",data:S.settings});
-      saveFile(`Kantine-Sicherung-${today()}.json`, JSON.stringify(out), "application/json");
-      if (canWrite()) w(db=>db.doc("settings/app").set({...S.settings,lastBackup:Date.now()}));
-      break; }
+    case "backup": downloadBackup(); break;
     case "qrall": printAll(); break;
     case "logout": logoutDevice(); break;
     case "pwchange": pwModal(); break;
@@ -2354,16 +2375,42 @@ window.addEventListener("beforeunload", e=>{ if (MODE==="staff" && PENDING.lengt
 
 // --- Belege (verschlüsselt im Daten-Repository)
 const assetsAdapter = {
-  async upload(blob){
+  async upload(blob, dir){
     const t=blob.type||"application/octet-stream";
     const o=await seal(DEK, new Uint8Array(await blob.arrayBuffer()));
-    const path=`belege/${new Date().getFullYear()}/${Date.now()}-${randId(6)}.enc`;
-    try{ await ghWrite(DATAREPO, path, tenc.encode(JSON.stringify({type:t, ...o})), null, "Beleg"); }
+    const path= dir==="bilder" ? `bilder/${Date.now()}-${randId(6)}.enc` : `belege/${new Date().getFullYear()}/${Date.now()}-${randId(6)}.enc`;
+    try{ await ghWrite(DATAREPO, path, tenc.encode(JSON.stringify({type:t, ...o})), null, dir==="bilder"?"Artikelbild":"Beleg"); }
     catch(e){ throw {code: e.status===422?"too_large":"error", message:e.message}; }
     return {id:path};
   },
   async delete(path){ try{ const cur=await ghRead(DATAREPO, path); if (cur) await gh(`/repos/${OWNER}/${DATAREPO}/contents/${encPath(path)}`, {method:"DELETE", body:JSON.stringify({message:"Beleg gelöscht", sha:cur.sha})}); }catch(e){} return {deleted:true}; }
 };
+// Artikelbilder: einmal laden, dann auf dem Gerät zwischenspeichern (auch offline sichtbar)
+const IMG={}, IMG_BUSY=new Set();
+const blobToDataUrl = blob => new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
+function imgSrc(path){
+  if (!path) return "";
+  if (IMG[path]) return IMG[path];
+  const c=ls.get("kantine.img:"+path); if (c){ IMG[path]=c; return c; }
+  if (!IMG_BUSY.has(path) && DEK && TOKEN && navigator.onLine!==false){ IMG_BUSY.add(path);
+    (async()=>{ try{
+      const cur=await ghRead(DATAREPO, path); if (!cur) return;
+      const o=JSON.parse(tdec.decode(cur.bytes)); const bytes=await unseal(DEK, o);
+      const url=await blobToDataUrl(new Blob([bytes],{type:o.type||"image/jpeg"}));
+      IMG[path]=url; ls.set("kantine.img:"+path, url);
+      document.querySelectorAll("img[data-img]").forEach(el=>{ if (el.dataset.img===path){ el.src=url; el.hidden=false; } });
+    }catch(e){} finally{ setTimeout(()=>IMG_BUSY.delete(path), 60000); } })();
+  }
+  return "";
+}
+const imgTag = (path, cls, alt) => { if (!path) return ""; const src=imgSrc(path); return `<img class="${cls}" data-img="${esc(path)}" alt="${esc(alt||"")}" ${src?`src="${src}"`:"hidden"}>`; };
+async function makeThumb(file){
+  const bmp=await createImageBitmap(file); const side=Math.min(bmp.width,bmp.height), N=240;
+  const cv=document.createElement("canvas"); cv.width=N; cv.height=N; const g=cv.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,N,N);
+  g.drawImage(bmp, (bmp.width-side)/2, (bmp.height-side)/2, side, side, 0, 0, N, N);
+  return await new Promise(r=>cv.toBlob(r,"image/jpeg",.8));
+}
 async function receiptBlobUrl(path){
   const cur=await ghRead(DATAREPO, path); if (!cur) throw new Error("nicht gefunden");
   const o=JSON.parse(tdec.decode(cur.bytes)); const bytes=await unseal(DEK, o);
