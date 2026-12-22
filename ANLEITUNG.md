@@ -99,7 +99,7 @@ Ist eine Team-PIN gesetzt, sperrt sich die App nach 10 Minuten ohne Bedienung; e
 - **Termin abrechnen:** Bei einem Termin mit Anmeldungen „Kosten aufteilen“ – die Angemeldeten sind schon ausgewählt, wer mit Begleitung kommt, zahlt entsprechend mehr.
 - **Bestellvorschlag:** Die Einkaufsliste schlägt Mengen nach dem Verbrauch der letzten Wochen vor (reicht ca. 3 Wochen).
 - **Mehrere auf einmal buchen:** Reiter Mitglieder → **Mehrere buchen** → Namen antippen → **Artikel wählen** → **Für alle buchen**. Jede Person bekommt dieselben Artikel auf ihr Konto.
-- **Einsatz / Übung verpflegen:** Reiter Mitglieder → **+ Einsatz / Übung** → Art, Stichwort und **Kosten auf Konto** wählen (FF Kasse oder JF Kasse; angeboten werden alle Mitglieder mit „Kasse“ im Namen). Alles, was danach beim Einsatz gebucht wird, geht auf dieses Konto und erscheint zusätzlich unter Verwaltung → Einsatzverpflegung.
+- **Einsatz / Übung verpflegen:** Reiter Mitglieder → **+ Einsatz / Übung** → Art, Stichwort und **Kosten auf Konto** wählen (FF Kasse oder JF Kasse; angeboten werden alle Mitglieder mit „Kasse“ im Namen). Alles, was danach beim Einsatz gebucht wird, geht auf dieses Konto. Beendet wird der Einsatz in der Verwaltung unter **Übersicht**. Im Jahresabschluss steht die Einsatzverpflegung als eigener Abschnitt.
 - **Essen aufteilen (z. B. Pizza zum Übungsdienst):** Reiter Mitglieder → **+ Essen aufteilen** → was es gab und Gesamtbetrag eingeben → Teilnehmer anklicken → **Aufteilen und buchen**. Jeder bekommt seinen Anteil (cent-genau) aufs Konto. Häkchen „Aus der Kantinenkasse bezahlt“ trägt den Betrag als Ausgabe ins Kassenbuch ein, optional mit Beleg-Foto.
 - **Barverkauf (Gäste):** Kachel **Bar bezahlt** → Artikel wählen → **Bar kassieren**. Mit Rückgeld-Rechner; zählt im Bestand und landet als Einnahme „Barverkauf“ im Kassenbuch, kein Konto wird belastet.
 - **Kontoauszug als PDF:** Verwaltung → Konten → **Auszug** (eine Person) oder **Kontoauszüge (PDF)** (alle, je Person eine Seite). Zeitraum wählen → PDF teilen, herunterladen oder drucken.
@@ -124,8 +124,8 @@ Statt gemeinsamer PINs meldet sich jede Person mit **Namen und eigenem Passwort*
 | Rolle | Darf |
 |---|---|
 | **Admin** | alles, auch Benutzer verwalten, Einstellungen, Sicherung einspielen |
-| **Kantinenchef** | Verwaltung: Konten, Abzugsliste, Kassenbuch, Preise, Mitglieder, Einsatzverpflegung, Protokoll, Abschluss, PDFs |
-| **HBM** | wie Kantinenteam, zusätzlich Termine anlegen und abrechnen, Einsatzverpflegung verwalten |
+| **Kantinenchef** | Verwaltung: Konten, Abzugsliste, Kassenbuch, Preise, Mitglieder, Protokoll, Abschluss, PDFs |
+| **HBM** | wie Kantinenteam, zusätzlich Termine anlegen und abrechnen, Einsätze/Übungen in der Übersicht beenden |
 | **Kantinenteam** | buchen, bis 15 Minuten stornieren, Barverkauf, Einsätze und Runden, Einkauf und Inventur, Einkaufsliste |
 
 **Einrichten:** Verwaltung (mit Admin-PIN) → **Benutzer** → zuerst dich selbst als **Admin** anlegen. Ab dann gibt es die Anmeldung mit Namen und Passwort; Team-PIN und Admin-PIN werden nicht mehr verwendet. Danach alle weiteren Personen mit Rolle und erstem Passwort anlegen.

@@ -83,7 +83,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .dot.on{background:var(--ok)} .dot.err{background:var(--bad)}
 .stripe{height:6px;background:repeating-linear-gradient(-45deg,var(--stripe-a) 0 12px,var(--stripe-b) 12px 24px)}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{flex:none;text-decoration:none;color:var(--navy-muted);font-family:var(--f-display);font-weight:600;font-size:1.15rem;letter-spacing:.03em;text-transform:uppercase;padding:8px 14px 10px;border-bottom:3px solid transparent}
 nav.tabs a[aria-current="page"]{color:var(--navy-ink);border-bottom-color:var(--flame)}
@@ -764,7 +764,7 @@ function vAdmin(){
     const tabs=adminTabsFor();
     if (!tabs.length) return `<div class="empty"><b>Keine Berechtigung.</b><span>Nur für Kantinenchef und Admin.</span></div>`;
     if (!tabs.some(t=>t[0]===UI.adminTab)) UI.adminTab=tabs[0][0];
-    const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
+    const body = ({start:aStart, konten:aKonten, ae:aAE, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
     return `<div class="stack"><div class="row between"><div><h2>Verwaltung ${help(UI.adminTab)}</h2></div></div>
       <div class="seg" role="tablist">${tabs.map(([k,l])=>`<button data-act="atab" data-tab="${k}" aria-pressed="${UI.adminTab===k}">${l}</button>`).join("")}</div>
       ${body}</div>`;
@@ -773,8 +773,8 @@ function vAdmin(){
   if (!adminOpen()) return `<div class="stack" style="max-width:360px;margin:0 auto;text-align:center"><h2>Verwaltung gesperrt</h2><p class="muted" style="margin:0">PIN des Kassenwarts eingeben.</p>
     <div class="pindots" id="pinDots">${[0,1,2,3,4,5].map(()=>"<i></i>").join("")}</div>
     <div class="pinpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="pin" data-k="${n}">${n}</button>`).join("")}<button data-act="pin" data-k="c" aria-label="Löschen">⌫</button><button data-act="pin" data-k="0">0</button><button data-act="pin" data-k="ok" style="background:var(--red);color:var(--red-ink);border-color:var(--red)">OK</button></div></div>`;
-  const tabs=[["start","Übersicht"],["konten","Konten"],["ae","Abzugsliste"],["einsaetze","Einsatzverpflegung"],["kasse","Kassenbuch"],["mitglieder","Mitglieder"],["sortiment","Sortiment"],["protokoll","Protokoll"],["benutzer","Benutzer"],["abschluss","Abschluss & Einstellungen"]];
-  const body = ({start:aStart, konten:aKonten, ae:aAE, einsaetze:aOps, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
+  const tabs=[["start","Übersicht"],["konten","Konten"],["ae","Abzugsliste"],["kasse","Kassenbuch"],["mitglieder","Mitglieder"],["sortiment","Sortiment"],["protokoll","Protokoll"],["benutzer","Benutzer"],["abschluss","Abschluss & Einstellungen"]];
+  const body = ({start:aStart, konten:aKonten, ae:aAE, kasse:aKasse, mitglieder:aMitglieder, sortiment:aSortiment, stamm:aMitglieder, protokoll:aLog, benutzer:aUsers, abschluss:aClose}[UI.adminTab]||aKonten)();
   return `<div class="stack">
     <div class="row between"><div><h2>Verwaltung ${help(UI.adminTab)}</h2></div>${S.settings.pinHash?`<button class="btn" data-act="lock">Sperren</button>`:""}</div>
     ${!S.settings.pinHash?`<div class="note">Noch keine PIN gesetzt: Am Kantinen-Tablet kann jeder die Verwaltung öffnen. Unter „Abschluss &amp; Einstellungen“ eine PIN festlegen.</div>`:""}
@@ -1730,7 +1730,7 @@ const can = perm => rank() >= (NEED[perm]||9);
 const userHash = (id, pw) => sha(`user:${id}:${pw}`);
 const activeAdmins = () => Object.entries(S.users||{}).filter(([id,u])=>u.active!==false && u.role==="admin").map(([id])=>id);
 function adminTabsFor(){
-  const all=[["start","Übersicht","admin"],["konten","Konten","money"],["ae","Abzugsliste","money"],["einsaetze","Einsatzverpflegung","ops"],["kasse","Kassenbuch","money"],["mitglieder","Mitglieder","master"],["sortiment","Sortiment","master"],["protokoll","Protokoll","log"],["benutzer","Benutzer","system"],["abschluss","Abschluss & Einstellungen","close"]];
+  const all=[["start","Übersicht","admin"],["konten","Konten","money"],["ae","Abzugsliste","money"],["kasse","Kassenbuch","money"],["mitglieder","Mitglieder","master"],["sortiment","Sortiment","master"],["protokoll","Protokoll","log"],["benutzer","Benutzer","system"],["abschluss","Abschluss & Einstellungen","close"]];
   return all.filter(t=>can(t[2]));
 }
 function loginView(){
@@ -1928,7 +1928,6 @@ const HELP = {
   start: ["Übersicht", "Hier steht, was gerade ansteht – mit Knopf direkt zur Erledigung. Ist alles erledigt, ist die Liste leer."],
   konten: ["Konten", "Kontostand jedes Mitglieds. Namen antippen für alle Buchungen, Storno, Einzahlung, Kontoauszug und QR-Code."],
   ae: ["Abzugsliste", "Zum Auszahlungstermin der Aufwandsentschädigung: Liste erstellen, der Kassiererin geben, nach der Auszahlung buchen. Danach stehen die Konten auf null."],
-  einsaetze: ["Einsatzverpflegung", "Alle Einsätze und Übungen mit dem, was dort verbraucht wurde, und auf welchem Kassenkonto es gebucht ist."],
   kasse: ["Kassenbuch", "Bargeld der Kantine: Einnahmen und Ausgaben mit Beleg. Barverkäufe, Bareinzahlungen und Einkäufe mit Betrag kommen automatisch. „Kassensturz“ vergleicht das gezählte Geld mit dem Kassenbuch."],
   mitglieder: ["Mitglieder", "Mitglieder anlegen, bearbeiten und QR-Codes für die eigene Kontoansicht erzeugen oder drucken."],
   sortiment: ["Sortiment", "Artikel mit Preis, Pfand, Mindestbestand und Bild. „Saison beendet“ nimmt einen Artikel vorübergehend aus dem Verkauf."],
