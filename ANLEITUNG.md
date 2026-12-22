@@ -109,7 +109,7 @@ Ist eine Team-PIN gesetzt, sperrt sich die App nach 10 Minuten ohne Bedienung; e
 - **Inventur:** zeigt beim Eintragen sofort die Abweichung zum erwarteten Bestand (Stück und Wert). Abweichungen stehen im Protokoll und im Jahresabschluss.
 - **Artikelbilder:** Verwaltung → Sortiment → Artikel **Bearbeiten** → **Bild hinzufügen**. Das Foto wird quadratisch zugeschnitten, verkleinert und verschlüsselt gespeichert und erscheint auf der Kachel im Reiter Mitglieder. Jedes Gerät lädt es einmal und hat es danach auch offline.
 - **Rezepte:** Reiter **Rezepte** → **Rezept anlegen**. Eintragen für so viele Personen, wie man das Rezept kennt (z. B. 1 oder 10), eine Zutat pro Zeile mit Menge zuerst („500 g Hackfleisch“, „2 Zwiebeln“, „1 EL Senf“). „Rezept von“ ist mit dem angemeldeten Namen vorausgefüllt und änderbar. Beim Öffnen gibt man ein, für wie viele gekocht wird – die App rechnet alle Zutaten um und rundet sinnvoll (z. B. ganze Eier, große Mengen in kg/l). Anlegen und bearbeiten darf jeder Angemeldete, löschen nur Kantinenchef und Admin. Die Kameraden sehen die Rezepte auch über ihren QR-Code.
-- **Rezept vom Handy vorschlagen:** In der QR-Ansicht → **Rezept vorschlagen**. Der Name kommt automatisch aus dem QR-Code. Danach den Link mit **E-Mail an die Kantine** (geht an kantine.ffstaaken@gmail.com) oder per WhatsApp/„Teilen“ ans Kantinenteam schicken. Am Tablet oder PC der Kantine geöffnet, erscheint eine Vorschau mit **Übernehmen** / **Vorher bearbeiten**. Öffnet sich der Link in einem Browser, in dem die Kantine nicht verbunden ist (z. B. Safari statt App vom Home-Bildschirm): Link kopieren und in der App unter Rezepte → **Vorschlag einfügen** einfügen.
+- **Rezepte vom Handy:** In der QR-Ansicht → **Rezept anlegen**. Der Name kommt automatisch aus dem QR-Code. Das Rezept landet im Rezept-Eingang; am Tablet oder PC erscheint im Reiter **Rezepte** eine Zahl und die Liste **„Neu vom Handy – zur Freigabe“** mit **Übernehmen**, **Vorher bearbeiten** und **Verwerfen**. Erst nach der Freigabe sehen es alle. Voraussetzung: der Rezept-Eingang ist eingerichtet (siehe „Rezepte vom Handy einrichten“). Ohne Eingang heißt der Knopf **Rezept vorschlagen**: Dann schickt der Kamerad einen Link (E-Mail an die Kantine, WhatsApp, Teilen), der am Tablet/PC angetippt oder unter Rezepte → **Vorschlag einfügen** eingefügt wird.
 - **Saisonartikel:** Verwaltung → Sortiment → **Saison beendet**. Der Artikel verschwindet aus dem Reiter Mitglieder und aus dem Lager, bleibt aber in Statistik und Abrechnung. Mit **Wieder anbieten** ist er zurück.
 - **Quartals-Erinnerung:** In den letzten 7 Tagen eines Quartals erinnert die Verwaltung an Abzugsliste und Sicherung.
 - **Protokoll:** Verwaltung → Protokoll zeigt, wer wann an welchem Gerät Preise, Mitglieder, Zahlungen, Kassenbuch oder Einstellungen geändert und was storniert hat. Exportierbar als CSV.
@@ -144,6 +144,25 @@ Die Benutzer-Passwörter regeln, wer in der App was darf. Den Zugang zu den Date
 **Spickzettel fürs Kantinenteam:** `Spickzettel-Kantinenteam.pdf` im Repository (A4 zum Aufhängen neben dem Tablet). Online: https://ff-staaken.github.io/kantine/spickzettel.html
 
 ---
+
+## Rezepte vom Handy einrichten
+
+Damit Kameraden über ihren QR-Code Rezepte direkt eintragen können, braucht die Kantine einen **eigenen kleinen Eingang** mit eigenem Schlüssel. Dieser Schlüssel liegt (verschlüsselt) auf den Handys und kommt **nur an den Eingang heran** – nicht an Buchungen, Konten oder Kasse.
+
+1. **Repository anlegen:** GitHub → Organisation `ff-staaken` → **New repository** → Name `kantine-eingang` → **Private** → **Create repository**.
+2. **Schlüssel erzeugen:** Profilbild → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**:
+   - **Token name:** `Kantine Rezept-Eingang`
+   - **Resource owner:** `ff-staaken`
+   - **Expiration:** längste angebotene Dauer (z. B. 366 Tage)
+   - **Repository access:** *Only select repositories* → **nur** `kantine-eingang`
+   - **Permissions → Repository permissions → Contents:** **Read and write**
+   - **Generate token** → Schlüssel (`github_pat_…`) kopieren.
+   Falls die Organisation fragt: unter **Organisation → Settings → Personal access tokens** die Anfrage genehmigen.
+3. **In der Kantine eintragen:** Verwaltung → **Abschluss** → **Rezepte vom Handy** → Schlüssel einfügen → **Prüfen & speichern**. Die App testet den Zugang und merkt sich das Ablaufdatum.
+4. Nach ein paar Minuten steht in der QR-Ansicht **Rezept anlegen** statt „Rezept vorschlagen“.
+
+**Erneuern:** Rund 30 Tage vor Ablauf erinnert die Übersicht. Dann wie in Schritt 2 einen neuen Schlüssel erzeugen und unter „Neuer Schlüssel (zum Erneuern)“ eintragen.
+**Missbrauch:** Kommt Unsinn an, einfach verwerfen. Notfalls **Abschalten** und den Schlüssel bei GitHub löschen – danach geht wieder nur „Rezept vorschlagen“ per Link.
 
 ## Gerät verloren oder Person scheidet aus
 

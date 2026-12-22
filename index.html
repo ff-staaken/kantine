@@ -169,6 +169,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9r
 .ptile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px 12px;min-height:112px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px}
 .ptile.sel{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
 .ptile .pn{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:38px}
+.nbadge{display:inline-block;min-width:1.4em;padding:0 .4em;margin-left:4px;border-radius:999px;background:var(--bad,#c8102e);color:#fff;font-size:.75em;line-height:1.4em;text-align:center}
 .rzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .rztile{text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer}
 .rztile .rzname{font-size:1.35rem;line-height:1.1;text-transform:uppercase}
@@ -517,6 +518,7 @@ function render(){
   document.querySelectorAll("#tabs a").forEach(a => {
     a.setAttribute("aria-current", a.dataset.v===UI.view ? "page" : "false");
     if (a.dataset.v==="verwaltung") a.hidden = usersOn() ? !can("admin") : !S.canEdit;
+    if (a.dataset.v==="rezepte"){ const n=can("book")?INB.list.length:0; const h=`Rezepte${n?` <span class="nbadge" aria-label="${n} neu">${n}</span>`:""}`; if (a.innerHTML!==h) a.innerHTML=h; }
   });
   $("#unitName").textContent = S.settings.unit || WEHR;
   const main = $("#main");
@@ -948,6 +950,11 @@ function aClose(){
       <form class="panel grid2" id="setForm"><label class="f">Name der Wehr<input type="text" id="setUnit" value="${esc(S.settings.unit||"")}" placeholder="z. B. FF Musterdorf"></label>
       ${usersOn()?"":`<label class="f">Admin-PIN<input type="password" id="setPin" inputmode="numeric" maxlength="6" placeholder="${S.settings.pinHash?"Gesetzt – neue eingeben zum Ändern":"4 bis 6 Ziffern"}"><span class="hint">Sperrt die Verwaltung am gemeinsamen Tablet.</span></label>`}
       <div class="row" style="align-self:end"><button class="btn primary" type="submit">Speichern</button>${S.settings.pinHash&&!usersOn()?`<button class="btn" type="button" data-act="pinrm">Admin-PIN entfernen</button>`:""}</div></form></section>
+    ${can("system")?`<section class="section"><h3>Rezepte vom Handy</h3>
+      <div class="panel stack"><p style="margin:0">Mit einem eigenen Zugangsschlüssel für das private Repository <b>${esc(OWNER)}/${esc(INBOX)}</b> tragen Kameraden Rezepte über ihren QR-Code direkt ein. Sie erscheinen dann unter Rezepte zur Freigabe. Ohne Schlüssel können sie Rezepte nur als Link vorschlagen. Einrichtung: siehe Anleitung.</p>
+      <p style="margin:0">${S.settings.inbox?`<span class="pill ok">Eingerichtet</span>${S.settings.inbox.exp?` Schlüssel gültig bis <b>${dDate(S.settings.inbox.exp)}</b>`:""}`:`<span class="pill">Nicht eingerichtet</span>`}</p>
+      <form class="row" id="inbForm"><label class="f" style="flex:1;min-width:220px">${S.settings.inbox?"Neuer Schlüssel (zum Erneuern)":"Zugangsschlüssel für den Eingang"}<input type="password" id="inbTok" autocomplete="off" placeholder="github_pat_…"></label>
+        <div class="row" style="align-self:flex-end"><button class="btn primary" type="submit">Prüfen &amp; speichern</button>${S.settings.inbox?`<button class="btn danger" type="button" data-act="inbrm">Abschalten</button>`:""}</div></form></div></section>`:""}
     ${can("system")?`<section class="section"><h3>Testphase beenden</h3>
       <div class="panel stack"><p style="margin:0">Für den Start in den Echtbetrieb: Löscht alle Buchungen, Zahlungen, Kassenbuch, Einsätze, Termine und das Protokoll und setzt alle Kontostände auf null. Mitglieder, Artikel, Preise, Rezepte, Benutzer und QR-Codes bleiben.</p>
       <div class="row"><button class="btn danger" data-act="resettest">Testphase beenden …</button></div></div></section>`:""}
@@ -1453,6 +1460,7 @@ function describeOp(op, before){
       if ("teamPinHash" in d && d.teamPinHash!==b.teamPinHash) parts.push(d.teamPinHash?"Team-PIN geändert":"Team-PIN entfernt");
       if ("unit" in d && d.unit!==b.unit) parts.push(`Name der Wehr: ${d.unit||"–"}`);
       if ("cashStart" in d && d.cashStart!==b.cashStart) parts.push(`Anfangsbestand Kasse: ${eur(d.cashStart)}`);
+      if (JSON.stringify(d.inbox||null)!==JSON.stringify(b.inbox||null) && (d.inbox||b.inbox)) parts.push(!d.inbox?"Rezepte vom Handy abgeschaltet":!b.inbox?"Rezepte vom Handy eingerichtet":d.inbox.tok!==b.inbox.tok?"Schlüssel für Rezepte vom Handy erneuert":"Rezepte vom Handy geändert");
       if ("tokenExp" in d && d.tokenExp!==b.tokenExp) parts.push(`Zugangsschlüssel gültig bis ${dDate(d.tokenExp)}`);
       return parts.length ? `Einstellungen: ${parts.join(", ")}` : null;
     }
@@ -1930,7 +1938,7 @@ function kassensturzList(){
 const HELP = {
   kiosk: ["Mitglieder", "Namen antippen, Artikel antippen, buchen. „Mehrere buchen“ gibt mehreren Kameraden dasselbe. Über die Kacheln oben bucht ihr Barverkauf an Gäste, Einsätze und Übungen (auf FF/JF Kasse) oder eine Runde. „Essen aufteilen“ verteilt einen Gesamtbetrag auf die Teilnehmer. Stornieren geht bis 15 Minuten nach der Buchung."],
   termine: ["Termine", "Grillabend, Übungsessen, Kameradschaftsabend. Anmelden kann das Kantinenteam für jeden Kameraden. Nach dem Termin: feste Preise mit „Kosten auf Konten buchen“, eingekauftes oder bestelltes Essen mit „Kosten aufteilen“ – dann zahlt jeder angemeldete Kamerad seinen Anteil, mit Begleitung entsprechend mehr."],
-  rezepte: ["Rezepte", "Kameraden können am Handy über ihren QR-Code Rezepte vorschlagen; der Link wird hier mit „Vorschlag einfügen“ oder durch Antippen übernommen. Rezepte für größere Mengen. Jedes Rezept wird für die Personenzahl eingetragen, die man kennt (z. B. 1 oder 10). Beim Kochen gibst du ein, für wie viele gekocht wird – die App rechnet alle Zutaten hoch oder runter und rundet sinnvoll. Die Kameraden sehen die Rezepte auch über ihren QR-Code."],
+  rezepte: ["Rezepte", "Kameraden können am Handy über ihren QR-Code Rezepte eintragen. Ist der Rezept-Eingang eingerichtet, erscheinen sie hier unter „Neu vom Handy – zur Freigabe“; sonst kommen sie als Link, der mit „Vorschlag einfügen“ oder durch Antippen übernommen wird. Rezepte für größere Mengen. Jedes Rezept wird für die Personenzahl eingetragen, die man kennt (z. B. 1 oder 10). Beim Kochen gibst du ein, für wie viele gekocht wird – die App rechnet alle Zutaten hoch oder runter und rundet sinnvoll. Die Kameraden sehen die Rezepte auch über ihren QR-Code."],
   lager: ["Lager", "Jede Buchung zieht automatisch vom Bestand ab. Nach dem Einkauf „Einkauf einbuchen“, zum Nachzählen „Inventur“. Was ohne Bezahlung rausgeht – Getränke für den Dienstabend, Bruch, Abgelaufenes – über „Ausbuchen“. Fällt etwas unter den Mindestbestand, steht es auf der Einkaufsliste, mit einer Menge passend zum Verbrauch der letzten Wochen."],
   ausbuchen: ["Ausbuchen", "Für alles, was rausgeht, ohne dass jemand zahlt: Getränke für den Dienstabend, ein Kasten mit Bruch, Abgelaufenes. Grund wählen, Menge eintragen, ausbuchen. Der Bestand stimmt dann wieder, niemand wird belastet, und im Protokoll steht, wer es war. Soll doch jemand zahlen, bucht ihr ganz normal über den Reiter Mitglieder."],
   einkauf: ["Einkauf einbuchen", "Nach dem Einkauf eintragen, was neu ins Lager kommt – Kästen oder einzelne Flaschen. Das Haltbarkeitsdatum kannst du gleich mit anpassen. Kam das Geld aus der Kantinenkasse, trägt der Kantinenchef unten den Betrag vom Kassenbon ein und fotografiert den Bon – dann steht der Einkauf auch im Kassenbuch."],
@@ -1980,6 +1988,8 @@ function todoItems(){
   const neg=productsActive().filter(p=>p.track!==false && stock(p.id)<0); if (neg.length) add("warn", `Bestand prüfen: ${neg.map(p=>p.name).join(", ")}.`, b("inventur","Inventur"));
   if (can("master")){ const noMl=list("products").filter(p=>p.cat==="Getränke" && !p.ml); if (noMl.length) add("info", `Füllmenge fehlt bei ${noMl.map(p=>p.name).join(", ")} (für die Liter im Jahresrückblick).`, b("atab","Zum Sortiment",'data-tab="sortiment"')); }
   const mh=productsActive().filter(p=>mhdState(p)==="exp"||mhdState(p)==="soon"); if (mh.length) add("warn", `MHD prüfen: ${mh.map(p=>p.name).join(", ")}.`, `<a class="btn small" href="#lager">Zum Lager</a>`);
+  if (can("book") && INB.list.length) add("info", `${INB.list.length} ${INB.list.length===1?"neues Rezept":"neue Rezepte"} vom Handy ${INB.list.length===1?"wartet":"warten"} auf Freigabe.`, `<a class="btn small" href="#rezepte">Zu den Rezepten</a>`);
+  if (can("system") && S.settings.inbox){ const ie=S.settings.inbox.exp; if (INB.err) add("bad", INB.err, b("atab","Einstellungen",'data-tab="abschluss"')); else if (ie && daysUntil(ie)<=30) add("warn", `Schlüssel für Rezepte vom Handy ${daysUntil(ie)<0?"ist abgelaufen":`läuft in ${daysUntil(ie)} Tagen ab`}.`, b("atab","Einstellungen",'data-tab="abschluss"')); }
   if (can("system")){ const exp=tokenExpiry(); if (exp && daysUntil(exp)<=30) add("bad", `GitHub-Zugangsschlüssel läuft ${daysUntil(exp)<0?"ist abgelaufen":`in ${daysUntil(exp)} Tagen ab`}.`, b("atab","Einstellungen",'data-tab="abschluss"')); }
   if (PENDING.length && (syncErr || Date.now()-Math.min(...PENDING.map(o=>o.ts||Date.now()))>STALE_MS)) add("bad", `${PENDING.length} ${PENDING.length===1?"Änderung ist":"Änderungen sind"} noch nicht abgeglichen${syncErr?` (${syncErr})`:""} – auf den anderen Geräten fehlen sie.`, b("syncnow","Jetzt abgleichen"));
   return it;
@@ -2167,42 +2177,115 @@ function recipeForm(id, preset, opt){
 // --- Rezeptvorschläge per Link (vom Handy über den QR-Code)
 const b64u = bytes => b64(bytes).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u = s => unb64(String(s).replace(/-/g,"+").replace(/_/g,"/") + "===".slice((String(s).length+3)%4));
-async function rzEncode(d){ return b64u(await gz(tenc.encode(JSON.stringify({v:1, n:d.name, p:d.persons, f:d.from, i:d.items.map(x=>[x.q,x.u,x.n]), s:d.steps})))); }
+async function rzEncode(d){ return b64u(await gz(tenc.encode(JSON.stringify(rzPack(d))))); }
 async function rzDecode(str){
   const m=String(str||"").match(/#?rz=([A-Za-z0-9_-]+)/); const code=m?m[1]:String(str||"").trim();
-  const o=JSON.parse(tdec.decode(await gunz(unb64u(code))));
+  return rzClean(JSON.parse(tdec.decode(await gunz(unb64u(code)))));
+}
+const rzPack = d => ({v:1, n:d.name, p:d.persons, f:d.from, i:d.items.map(x=>[x.q,x.u,x.n]), s:d.steps});
+function rzClean(o){
   const cut=(x,n)=>String(x||"").slice(0,n);
   const items=(Array.isArray(o.i)?o.i:[]).slice(0,80).map(a=>({q:typeof a[0]==="number"&&isFinite(a[0])&&a[0]>0?a[0]:null, u:cut(a[1],12), n:cut(a[2],80)||"?"}));
   const persons=Math.min(999,Math.max(1,parseInt(o.p)||1));
   if (!o.n || !items.length) throw new Error("leer");
-  return {name:cut(o.n,60), persons, from:cut(o.f,40), items, steps:cut(o.s,4000)};
+  return {name:cut(o.n,60), persons, from:cut(o.f,40), items, steps:cut(o.s,4000), ...(o.c?{c:cut(o.c,24)}:{})};
 }
 const rzBase = () => location.origin + location.pathname.replace(/index\.html$/,"");
 function memberRecipePropose(){
   recipeForm(null, {name:"", persons:4, from:MV.name, items:[], steps:""}, {title:"Rezept vorschlagen", fixedFrom:MV.name, saveLabel:"Weiter zum Senden",
     intro:`<p class="muted" style="margin:0">Dein Vorschlag geht als Link an das Kantinenteam. Dort wird er mit deinem Namen übernommen.</p>`,
-    onSave: async d=>{
+    onSave: d=>rzSendModal(d)});
+}
+async function rzSendModal(d, why){
       const link=rzBase()+"#rz="+(await rzEncode(d)); const text=`Rezeptvorschlag für die Kantine: ${d.name} (für ${d.persons} ${d.persons===1?"Person":"Personen"}) von ${d.from}`;
-      modal(`<h3>Vorschlag senden</h3><p style="margin:0">Schick den Link per E-Mail an die Kantine oder an jemanden aus dem Kantinenteam. Am Tablet oder PC der Kantine geöffnet, wird „${esc(d.name)}“ mit deinem Namen übernommen.</p>
+      modal(`<h3>Vorschlag senden</h3>${why?`<div class="note">${esc(why)}</div>`:""}<p style="margin:0">Schick den Link per E-Mail an die Kantine oder an jemanden aus dem Kantinenteam. Am Tablet oder PC der Kantine geöffnet, wird „${esc(d.name)}“ mit deinem Namen übernommen.</p>
         <div class="row">${navigator.share?`<button class="btn primary" id="rzShare">Teilen …</button>`:""}<a class="btn" href="https://wa.me/?text=${encodeURIComponent(text+"\n"+link)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="mailto:kantine.ffstaaken@gmail.com?subject=${encodeURIComponent("Rezeptvorschlag: "+d.name)}&body=${encodeURIComponent(text+"\n\n"+link)}">E-Mail an die Kantine</a><button class="btn" id="rzCopy">Link kopieren</button></div>
         <div class="actions"><button class="btn" data-close>Fertig</button></div>`, root=>{
         const sh=root.querySelector("#rzShare"); if (sh) sh.onclick=()=>navigator.share({title:"Rezeptvorschlag", text, url:link}).catch(()=>{});
         root.querySelector("#rzCopy").onclick=()=>copyText(link,"Link zum Rezeptvorschlag");
       });
+}
+// --- Direkt vom Handy: Rezept-Eingang (eigenes privates Repository, eigener Schlüssel)
+const INBOX = CFG.inboxRepo || "kantine-eingang";
+async function ghT(tok, path, opt={}){
+  const r=await fetch(GH+path, {...opt, cache:"no-store", headers:{Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", Authorization:"Bearer "+tok, ...(opt.body?{"Content-Type":"application/json"}:{})}});
+  let exp=""; try{ const ex=r.headers.get("github-authentication-token-expiration"); if (ex){ const dd=new Date(ex.replace(" UTC","Z").replace(" ","T")); if (!isNaN(dd)) exp=isoLocal(dd.getTime()); } }catch(e){}
+  const j=r.status===204?null:await r.json().catch(()=>null);
+  if (!r.ok){ const e=new Error((j&&j.message)||r.statusText||"Fehler"); e.status=r.status; throw e; }
+  return {j, exp};
+}
+const rzMine = () => { try{ return JSON.parse(ls.get("kantine.rzmine")||"[]"); }catch(e){ return []; } };
+function memberRecipeCreate(){
+  recipeForm(null, {name:"", persons:4, from:MV.name, items:[], steps:""}, {title:"Rezept anlegen", fixedFrom:MV.name, saveLabel:"Speichern",
+    intro:`<p class="muted" style="margin:0">Dein Rezept geht an die Kantine. Sobald jemand aus dem Kantinenteam es freigegeben hat, steht es hier für alle.</p>`,
+    onSave: async d=>{
+      const btn=document.querySelector("#rzSave"); if (btn) btn.disabled=true;
+      try{
+        const rnd=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,"0")).join("");
+        const k=await crypto.subtle.importKey("raw", unb64(MV.rk), "AES-GCM", false, ["encrypt"]);
+        const body=await seal(k, await gz(tenc.encode(JSON.stringify({...rzPack({...d, from:MV.name}), ts:Date.now(), c:rnd}))));
+        await ghT(MV.ib, `/repos/${OWNER}/${INBOX}/contents/rezepte/${isoLocal(Date.now())}-${rnd}.json`, {method:"PUT", body:JSON.stringify({message:"Rezept vom Handy", content:b64(tenc.encode(JSON.stringify(body)))})});
+        ls.set("kantine.rzmine", JSON.stringify([...rzMine(), {n:d.name, ts:Date.now(), c:rnd}].slice(-20)));
+        closeModal(); memberRender();
+        modal(`<h3>Gespeichert</h3><p style="margin:0">„${esc(d.name)}“ ist bei der Kantine angekommen. Sobald es freigegeben ist, erscheint es hier unter Rezepte.</p><div class="actions"><button class="btn primary" data-close>OK</button></div>`);
+      }catch(e){
+        if (btn) btn.disabled=false;
+        rzSendModal({...d, from:MV.name}, e.status ? "Direkt speichern hat gerade nicht geklappt. Schick das Rezept stattdessen als Link an die Kantine." : "Keine Verbindung. Schick das Rezept stattdessen als Link an die Kantine – oder versuch es später noch einmal.");
+      }
     }});
+}
+let INB={list:[], at:0, err:"", busy:false, cache:{}};
+const inboxTok = () => (S.settings.inbox && S.settings.inbox.tok) || "";
+async function inboxCheck(minAge){
+  if (MODE!=="staff" || !DEK || !inboxTok() || INB.busy || !navigator.onLine) return;
+  if (Date.now()-INB.at < (minAge==null?120000:minAge)) return;
+  INB.busy=true; const before=JSON.stringify([INB.list.map(x=>x.sha), INB.err]);
+  try{
+    let files=[]; try{ files=(await ghT(inboxTok(), `/repos/${OWNER}/${INBOX}/contents/rezepte`)).j||[]; }catch(e){ if (e.status!==404) throw e; }
+    const k=await crypto.subtle.importKey("raw", await recipeKey(), "AES-GCM", false, ["decrypt"]);
+    const out=[];
+    for (const f of (Array.isArray(files)?files:[]).filter(f=>f.type==="file" && /\.json$/.test(f.name)).slice(0,40)){
+      if (!INB.cache[f.sha]){
+        try{ const {j}=await ghT(inboxTok(), `/repos/${OWNER}/${INBOX}/contents/${encPath(f.path)}`);
+          const o=JSON.parse(tdec.decode(await gunz(await unseal(k, JSON.parse(tdec.decode(unb64(String(j.content||"").replace(/\s/g,""))))))));
+          INB.cache[f.sha]={path:f.path, sha:f.sha, ts:o.ts||0, d:rzClean(o)};
+        }catch(e){ INB.cache[f.sha]={path:f.path, sha:f.sha, ts:0, bad:true}; }
+      }
+      out.push(INB.cache[f.sha]);
+    }
+    INB.list=out.sort((a,b)=>a.ts-b.ts); INB.err="";
+  }catch(e){ INB.err = (e.status===401||e.status===403) ? "Der Schlüssel für Rezepte vom Handy funktioniert nicht mehr (abgelaufen oder ungültig)." : ""; }
+  finally{ INB.at=Date.now(); INB.busy=false; if (JSON.stringify([INB.list.map(x=>x.sha), INB.err])!==before) render(); }
+}
+async function inboxTake(it){
+  try{ await ghT(inboxTok(), `/repos/${OWNER}/${INBOX}/contents/${encPath(it.path)}`, {method:"DELETE", body:JSON.stringify({message:"Rezept bearbeitet", sha:it.sha})}); }
+  catch(e){
+    if (e.status===404 || e.status===409 || e.status===422){ INB.list=INB.list.filter(x=>x.sha!==it.sha); toast("Dieses Rezept wurde schon an einem anderen Gerät bearbeitet."); closeModal(); render(); return false; }
+    toast("Keine Verbindung zum Rezept-Eingang. Bitte später noch einmal."); return false;
+  }
+  INB.list=INB.list.filter(x=>x.sha!==it.sha); return true;
 }
 async function recipeImport(str){
   let d; try{ d=await rzDecode(str); }catch(e){ toast("Dieser Link enthält keinen lesbaren Rezeptvorschlag."); return; }
+  recipeReview(d, null);
+}
+function recipeReview(d, inb){
   if (!(canWrite()&&can("book"))){ toast("Zum Übernehmen bitte anmelden."); return; }
   const dup=list("recipes").find(r=>r.name.trim().toLowerCase()===d.name.trim().toLowerCase());
-  modal(`<h3>Rezeptvorschlag</h3>
+  modal(`<h3>${inb?"Neues Rezept vom Handy":"Rezeptvorschlag"}</h3>
     <p style="margin:0"><b>${esc(d.name)}</b> · für ${d.persons} ${d.persons===1?"Person":"Personen"}${d.from?` · von <b>${esc(d.from)}</b>`:""}</p>
     ${dup?`<div class="note">Es gibt schon ein Rezept „${esc(dup.name)}“${dup.from?` von ${esc(dup.from)}`:""}. Übernehmen legt ein zweites an.</div>`:""}
     <div class="panel" style="padding:6px 14px"><div class="eyebrow" style="margin-top:6px">Zutaten</div>${rzTable(d, d.persons)}</div>
     ${d.steps?`<div><div class="eyebrow">Zubereitung</div><p style="margin:4px 0 0">${esc(d.steps).replace(/\n/g,"<br>")}</p></div>`:""}
-    <div class="actions"><button class="btn" data-close style="margin-right:auto">Verwerfen</button><button class="btn" id="rzImpEdit">Vorher bearbeiten</button><button class="btn primary" id="rzImpOk">Übernehmen</button></div>`, root=>{
-    root.querySelector("#rzImpOk").onclick=async()=>{ if (await w(db=>db.collection("recipes").doc().set({...d, ts:Date.now(), by:who()}),`Rezept „${d.name}“ übernommen`)){ closeModal(); if (UI.view!=="rezepte") location.hash="#rezepte"; else render(); } };
-    root.querySelector("#rzImpEdit").onclick=()=>recipeForm(null, d);
+    <div class="actions">${inb?`<button class="btn danger" id="rzImpDel" style="margin-right:auto">Verwerfen</button>`:`<button class="btn" data-close style="margin-right:auto">Verwerfen</button>`}<button class="btn" id="rzImpEdit">Vorher bearbeiten</button><button class="btn primary" id="rzImpOk">Übernehmen</button></div>`, root=>{
+    const accept=async data=>{
+      if (inb && !(await inboxTake(inb))) return;
+      if (await w(db=>db.collection("recipes").doc().set({...data, ...(d.c?{cid:d.c}:{}), ts:Date.now(), by:who()}),`Rezept „${data.name}“ übernommen`)){ closeModal(); if (UI.view!=="rezepte") location.hash="#rezepte"; else render(); }
+    };
+    root.querySelector("#rzImpOk").onclick=e=>{ e.target.disabled=true; accept(d).finally(()=>{ e.target.disabled=false; }); };
+    root.querySelector("#rzImpEdit").onclick=()=>recipeForm(null, d, {onSave:data=>accept(data)});
+    const del=root.querySelector("#rzImpDel");
+    if (del) del.onclick=()=>confirmBox("Rezept verwerfen?", `„${esc(d.name)}“${d.from?` von ${esc(d.from)}`:""} wird gelöscht und nicht übernommen.`, "Verwerfen", async()=>{ if (await inboxTake(inb)){ toast("Verworfen"); render(); } }, true);
   }, true);
 }
 function recipePaste(){
@@ -2213,12 +2296,15 @@ function recipePaste(){
   });
 }
 function vRezepte(){
+  setTimeout(()=>inboxCheck(15000), 0);
   const q=(UI.rzq||"").trim().toLowerCase();
   const all=list("recipes").sort(byName);
   const rs=q ? all.filter(r=>(r.name+" "+(r.from||"")+" "+(r.items||[]).map(i=>i.n).join(" ")).toLowerCase().includes(q)) : all;
   return `<div class="stack">
     <div class="row between"><div><h2>Rezepte ${help("rezepte")}</h2></div>
       ${canWrite()&&can("book")?`<div class="row"><button class="btn" data-act="rzpaste">Vorschlag einfügen</button><button class="btn primary" data-act="rznew">Rezept anlegen</button></div>`:""}</div>
+    ${INB.err&&can("book")?`<div class="note" style="background:var(--bad-soft);color:var(--bad)">${esc(INB.err)}</div>`:""}
+    ${INB.list.length&&canWrite()&&can("book")?`<div class="panel stack"><h3 style="margin:0">Neu vom Handy – zur Freigabe</h3><ul class="list">${INB.list.map((x,i)=>`<li class="row between"><span>${x.bad?`<span class="muted">Unlesbarer Eintrag</span>`:`<b>${esc(x.d.name)}</b> <span class="muted small">· für ${x.d.persons} ${x.d.persons===1?"Person":"Personen"}${x.d.from?` · von ${esc(x.d.from)}`:""}${x.ts?` · ${tsStr(x.ts)}`:""}</span>`}</span><button class="btn small ${x.bad?"":"primary"}" data-act="rzinbox" data-i="${i}">${x.bad?"Entfernen":"Ansehen"}</button></li>`).join("")}</ul></div>`:""}
     ${all.length>6?`<input type="search" id="rzSearch" value="${esc(UI.rzq||"")}" placeholder="Rezept oder Zutat suchen" aria-label="Rezepte suchen">`:""}
     ${rs.length?`<div class="rzgrid">${rs.map(r=>`<button class="tile rztile" data-act="rzshow" data-id="${r.id}"><span class="rzname">${esc(r.name)}</span><span class="sub">für ${r.persons} ${r.persons===1?"Person":"Personen"} · ${(r.items||[]).length} Zutaten${r.from?` · von ${esc(r.from)}`:""}</span></button>`).join("")}</div>`
       : `<div class="empty"><b>${all.length?"Nichts gefunden.":"Noch keine Rezepte."}</b><span>${all.length?"Anderen Suchbegriff versuchen.":"Mit „Rezept anlegen“ das erste Rezept eintragen – für so viele Personen, wie du es kennst."}</span></div>`}
@@ -2316,7 +2402,9 @@ document.addEventListener("click", async ev => {
     case "pnew": productForm(); break;
     case "rznew": recipeForm(); break;
     case "rzpaste": recipePaste(); break;
-    case "rzpropose": if (MODE==="member" && MV) memberRecipePropose(); break;
+    case "rzinbox": { const it=INB.list[+t.dataset.i]; if (!it) break; if (it.bad) confirmBox("Eintrag entfernen?", "Dieser Eintrag lässt sich nicht lesen und wird gelöscht.", "Entfernen", async()=>{ if (await inboxTake(it)) render(); }, true); else recipeReview(it.d, it); break; }
+    case "inbrm": confirmBox("Rezepte vom Handy abschalten?", "Der Schlüssel wird aus der Kantine entfernt. Kameraden können Rezepte dann nur noch als Link vorschlagen. Lösch den Schlüssel danach auch bei GitHub.", "Abschalten", async()=>{ const st={...S.settings}; delete st.inbox; await w(db=>db.doc("settings/app").set(st), "Abgeschaltet"); INB.list=[]; INB.err=""; }, true); break;
+    case "rzpropose": if (MODE==="member" && MV){ if (MV.ib && MV.rk) memberRecipeCreate(); else memberRecipePropose(); } break;
     case "rzedit": recipeForm(id); break;
     case "rzshow": { const r = MODE==="member" ? (MV.recipes||[]).find(x=>x.id===id) : (S.recipes[id]?{id,...S.recipes[id]}:null); if (r) recipeShow(r); break; }
     case "pedit": productForm(id); break;
@@ -2401,6 +2489,19 @@ document.addEventListener("submit", async e => {
     if ((await userHash(id,pw))!==u.pw){ toast("Passwort falsch."); $("#ulPw").value=""; return; }
     UI.user=id; UI.loginSel=null; UI.lastAct=Date.now(); ss.set("kantine.user", id); LOG_MUTE++; try{ await w(db=>db.doc("users/"+id).update({lastLogin:Date.now()})); } finally { LOG_MUTE--; }
     if (UI.view==="verwaltung" && !can("admin")) location.hash="#kiosk"; render(); toast(`Hallo ${firstName(u.name)}!`); return;
+  }
+  if (e.target.id==="inbForm"){
+    const tok=$("#inbTok").value.trim(); if (!tok){ toast("Bitte den Zugangsschlüssel einfügen."); return; }
+    const btn=e.target.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent="Wird geprüft …";
+    try{
+      const path=`test/verbindung-${Date.now()}.json`;
+      const put=await ghT(tok, `/repos/${OWNER}/${INBOX}/contents/${path}`, {method:"PUT", body:JSON.stringify({message:"Verbindungstest", content:b64(tenc.encode("{}"))})});
+      try{ await ghT(tok, `/repos/${OWNER}/${INBOX}/contents/${path}`, {method:"DELETE", body:JSON.stringify({message:"Verbindungstest", sha:put.j.content.sha})}); }catch(x){}
+      if (await w(db=>db.doc("settings/app").set({...S.settings, inbox:{tok, exp:put.exp||""}}), "Rezepte vom Handy eingerichtet")){ INB.at=0; INB.err=""; publishSoon(); }
+    }catch(x){
+      toast(x.status===404 ? `Repository ${OWNER}/${INBOX} nicht gefunden – oder der Schlüssel hat keinen Zugriff darauf.` : x.status===401 ? "Der Schlüssel ist ungültig." : x.status===403 ? "Der Schlüssel darf dort nichts speichern (Berechtigung „Contents: Read and write“ fehlt)." : "Keine Verbindung zu GitHub.");
+    }finally{ btn.disabled=false; btn.textContent="Prüfen & speichern"; }
+    return;
   }
   if (e.target.id==="tokForm"){ const v=$("#tokExp").value; if (await w(db=>db.doc("settings/app").set({...S.settings, tokenExp:v}), "Gespeichert")) ls.set("kantine.tokenexp", null); return; }
   if (e.target.id==="setForm"){
@@ -2566,6 +2667,7 @@ function updSync(){
 }
 const syncLabel = () => syncErr ? `Problem: ${syncErr}` : PENDING.length ? `${PENDING.length} Änderungen noch nicht abgeglichen` : lastSync ? `Zuletzt abgeglichen: ${tsStr(lastSync)}` : "Noch nicht abgeglichen";
 setInterval(()=>{ if (MODE==="staff" && document.visibilityState==="visible" && Date.now()-lastSync>60000) syncNow(); }, 20000);
+setInterval(()=>{ if (MODE==="staff" && document.visibilityState==="visible") inboxCheck(UI.view==="rezepte"?30000:120000); }, 15000);
 document.addEventListener("visibilitychange", ()=>{ if (MODE==="staff" && document.visibilityState==="visible") syncNow(); });
 window.addEventListener("online", ()=>{ if (MODE==="staff") syncNow(); });
 window.addEventListener("beforeunload", e=>{ if (MODE==="staff" && PENDING.length){ syncNow(); e.preventDefault(); e.returnValue=""; } });
@@ -2637,14 +2739,14 @@ function memberSnapshot(mid){
 let pubTimer=null, pubBusy=false;
 function publishSoon(){ clearTimeout(pubTimer); pubTimer=setTimeout(publishMembers, 45000); }
 async function recipeKey(){ const raw=new Uint8Array(await crypto.subtle.exportKey("raw", DEK)); const h=new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array([...tenc.encode("kantine-rezepte:"), ...raw]))); return h; }
-const recipesPublic = () => list("recipes").sort(byName).map(r=>({id:r.id, name:r.name, persons:r.persons, from:r.from||"", items:r.items||[], steps:r.steps||""}));
+const recipesPublic = () => list("recipes").sort(byName).map(r=>({id:r.id, name:r.name, persons:r.persons, from:r.from||"", items:r.items||[], steps:r.steps||"", ...(r.cid?{cid:r.cid}:{})}));
 async function publishMembers(){
   if (!TOKEN || !DEK || pubBusy) return;
   if (PENDING.length){ publishSoon(); return; }
   pubBusy=true;
   try{
-    const rzs=recipesPublic(), rkRaw=rzs.length?await recipeKey():null, rk=rkRaw?b64(rkRaw):"";
-    const snaps={}; for (const [mid,code] of Object.entries(S.codes)) if (S.members[mid] && code) snaps[mid]={...memberSnapshot(mid), rk};
+    const ib=inboxTok(), rzs=recipesPublic(), rkRaw=(rzs.length||ib)?await recipeKey():null, rk=rkRaw?b64(rkRaw):"";
+    const snaps={}; for (const [mid,code] of Object.entries(S.codes)) if (S.members[mid] && code) snaps[mid]={...memberSnapshot(mid), rk, ...(ib?{ib}:{})};
     const fp=await sha(JSON.stringify([snaps, S.codes, today(), rzs]));
     if (fp===ls.get("kantine.pubfp")) return;
     const at=Date.now(); const tree=[{path:"README.md", mode:"100644", type:"blob", content:"Verschlüsselte Kontoauszüge der Kantine. Nur mit dem persönlichen QR-Code lesbar.\n"}];
@@ -2826,8 +2928,8 @@ function memberRender(){
     <div class="panel section"><h3>Buchungen</h3>
       ${tx.length?`<ul class="list">${tx.slice(0,80).map(t=>`<li><span class="grow">${t.txt}<br><span class="muted small">${tsStr(t.ts)}</span></span><b class="num ${t.amt<0?"":"pos"}">${eurS(t.amt)}</b></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Seit dem letzten Abschluss keine Buchungen.</p>`}
       ${MV.carry?`<p class="muted" style="margin:0">Übertrag aus früheren Abschlüssen: <b class="num">${eurS(MV.carry)}</b></p>`:""}</div>
-    ${MV.rk!==undefined?`<div class="panel section"><div class="row between"><h3>Rezepte</h3><button class="btn small" data-act="rzpropose">Rezept vorschlagen</button></div>${MV.recipes.length?`<p class="muted small" style="margin:0">Antippen, Personenzahl eingeben – die Zutaten werden umgerechnet.</p>
-      <ul class="list">${MV.recipes.map(r=>`<li><button class="btn ghost" style="flex:1;justify-content:space-between;text-align:left" data-act="rzshow" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><br><span class="muted small">für ${r.persons} ${r.persons===1?"Person":"Personen"}${r.from?` · von ${esc(r.from)}`:""}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">Noch keine Rezepte. Schlag gern eins vor.</p>`}</div>`:""}
+    ${MV.rk!==undefined?`<div class="panel section"><div class="row between"><h3>Rezepte</h3><button class="btn small" data-act="rzpropose">${MV.ib&&MV.rk?"Rezept anlegen":"Rezept vorschlagen"}</button></div>${(()=>{ const have=new Set(MV.recipes.map(r=>r.cid||r.name.trim().toLowerCase())); const wait=rzMine().filter(x=>!have.has(x.c||String(x.n).trim().toLowerCase()) && Date.now()-x.ts<14*DAY); return wait.length?`<p class="small" style="margin:0"><span class="pill warn">Wartet auf Freigabe</span> ${wait.map(x=>esc(x.n)).join(", ")}</p>`:""; })()}${MV.recipes.length?`<p class="muted small" style="margin:0">Antippen, Personenzahl eingeben – die Zutaten werden umgerechnet.</p>
+      <ul class="list">${MV.recipes.map(r=>`<li><button class="btn ghost" style="flex:1;justify-content:space-between;text-align:left" data-act="rzshow" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><br><span class="muted small">für ${r.persons} ${r.persons===1?"Person":"Personen"}${r.from?` · von ${esc(r.from)}`:""}</span></span><span aria-hidden="true">›</span></button></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">Noch keine Rezepte. ${MV.ib?"Leg gern eins an.":"Schlag gern eins vor."}</p>`}</div>`:""}
     <p class="muted small" style="margin:0">Stand: ${MV.at?tsStr(MV.at):"–"}. Neue Buchungen erscheinen nach einigen Minuten. Diese Seite als Lesezeichen speichern – der Link ist persönlich, bitte nicht weitergeben.</p>
   </div>`;
 }
